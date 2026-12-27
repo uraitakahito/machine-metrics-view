@@ -22,6 +22,9 @@ pub const PARTS: [&str; 3] = ["container", "pressure", "process"];
 /// 札の幅。
 const CARD: f32 = 176.0;
 
+/// 札の中の高さ（題・大きな字・注 2 行が入る）。
+const CARD_HEIGHT: f32 = 92.0;
+
 /// 古い部（[`PARTS`] の順）。最後に読めた時刻が無い部も古い。古さの節が読めなければ空（古さを言えない）。
 pub fn stale(now: &Now) -> Vec<&'static str> {
     let Some(fresh) = now.fresh.ready() else {
@@ -64,6 +67,8 @@ fn card(
         ui.set_width(CARD);
         boxed(ui, |ui| {
             ui.set_width(CARD - 28.0);
+            // 中の行の数が札ごとに違っても、並びの高さを揃える。
+            ui.set_min_height(CARD_HEIGHT);
             heading(ui, title);
             match section {
                 Section::Ready(samples) => body(ui, samples),
@@ -76,6 +81,21 @@ fn card(
     });
 }
 
+/// 節は読めたが、札の値が無い（Prometheus が空の答えを返した）。0 と取り違えないよう、値が無いと出す。
+fn missing(ui: &mut Ui) {
+    note(ui, t("no-value"));
+}
+
+/// 出入りの 2 つの値の和と、それぞれの字（無い方は「—」）。どちらも無ければ無し。
+fn pair(samples: &[Sample], a: &str, b: &str) -> Option<(f64, String, String)> {
+    let (a, b) = (value(samples, a), value(samples, b));
+    if a.is_none() && b.is_none() {
+        return None;
+    }
+    let text = |v: Option<f64>| v.map_or_else(|| "—".to_owned(), rate);
+    Some((a.unwrap_or(0.0) + b.unwrap_or(0.0), text(a), text(b)))
+}
+
 /// 札の大きな字。
 fn big(ui: &mut Ui, text: String) {
     ui.label(RichText::new(text).size(22.0).strong());
@@ -86,13 +106,19 @@ pub fn now(ui: &mut Ui, now: &Now) {
     let old = stale(now);
     ui.horizontal_wrapped(|ui| {
         card(ui, t("card-cpu"), &now.cpu, false, |ui, cores| {
+            if cores.is_empty() {
+                return missing(ui);
+            }
             #[allow(clippy::cast_precision_loss)]
-            let mean = cores.iter().map(|c| c.value).sum::<f64>() / cores.len().max(1) as f64;
+            let mean = cores.iter().map(|c| c.value).sum::<f64>() / cores.len() as f64;
             big(ui, percent(mean));
             note(ui, t_with("cpu-cores", [("cores", cores.len().into())]));
         });
         card(ui, t("card-load"), &now.load, false, |ui, loads| {
-            big(ui, value(loads, "1m").map(load).unwrap_or_default());
+            let Some(one) = value(loads, "1m") else {
+                return missing(ui);
+            };
+            big(ui, load(one));
             let rest: Vec<String> = loads
                 .iter()
                 .map(|s| format!("{} {}", s.name, load(s.value)))
@@ -100,11 +126,14 @@ pub fn now(ui: &mut Ui, now: &Now) {
             note(ui, rest.join(" / "));
         });
         card(ui, t("card-memory"), &now.memory, false, |ui, memory| {
-            let used: f64 = ["active", "wired", "compressed"]
+            let used: Vec<f64> = ["active", "wired", "compressed"]
                 .iter()
                 .filter_map(|name| value(memory, name))
-                .sum();
-            big(ui, bytes(used));
+                .collect();
+            if used.is_empty() {
+                return missing(ui);
+            }
+            big(ui, bytes(used.iter().sum()));
             if let Some(total) = value(memory, "total") {
                 note(ui, t_with("memory-of", [("total", bytes(total).into())]));
             }
@@ -118,14 +147,12 @@ pub fn now(ui: &mut Ui, now: &Now) {
             t("card-pressure"),
             &now.pressure,
             pressure_old,
-            |ui, levels| match value(levels, "level") {
-                Some(level) => {
-                    let (word, color) = pressure(level);
-                    ui.label(RichText::new(word).size(22.0).strong().color(color));
-                }
-                None => {
-                    note(ui, t("no-value"));
-                }
+            |ui, levels| {
+                let Some(level) = value(levels, "level") else {
+                    return missing(ui);
+                };
+                let (word, color) = pressure(level);
+                ui.label(RichText::new(word).size(22.0).strong().color(color));
             },
         );
         card(
@@ -133,40 +160,36 @@ pub fn now(ui: &mut Ui, now: &Now) {
             t("card-temperature"),
             &now.temperature,
             false,
-            |ui, sensors| match value(sensors, "max") {
-                Some(max) => big(ui, celsius(max)),
-                None => {
-                    note(ui, t("no-value"));
-                }
+            |ui, sensors| {
+                let Some(max) = value(sensors, "max") else {
+                    return missing(ui);
+                };
+                big(ui, celsius(max));
             },
         );
         card(ui, t("card-network"), &now.network, false, |ui, network| {
-            let receive = value(network, "receive").unwrap_or_default();
-            let transmit = value(network, "transmit").unwrap_or_default();
-            big(ui, rate(receive));
+            let Some((sum, receive, transmit)) = pair(network, "receive", "transmit") else {
+                return missing(ui);
+            };
+            big(ui, rate(sum));
             note(
                 ui,
                 t_with(
                     "network-values",
-                    [
-                        ("receive", rate(receive).into()),
-                        ("transmit", rate(transmit).into()),
-                    ],
+                    [("receive", receive.into()), ("transmit", transmit.into())],
                 ),
             );
         });
         card(ui, t("card-disk"), &now.disk, false, |ui, disk| {
-            let read = value(disk, "read").unwrap_or_default();
-            let written = value(disk, "written").unwrap_or_default();
-            big(ui, rate(read + written));
+            let Some((sum, read, written)) = pair(disk, "read", "written") else {
+                return missing(ui);
+            };
+            big(ui, rate(sum));
             note(
                 ui,
                 t_with(
                     "disk-values",
-                    [
-                        ("read", rate(read).into()),
-                        ("written", rate(written).into()),
-                    ],
+                    [("read", read.into()), ("written", written.into())],
                 ),
             );
         });

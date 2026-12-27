@@ -129,7 +129,7 @@ fn 札に今の値を出す() {
         "swap 512 MiB",
         "注意",
         "48 °C",
-        "1.0 KiB/s",
+        "3.0 KiB/s",
         "受け 1.0 KiB/s・送り 2.0 KiB/s",
         "4.0 KiB/s",
         "読み 0 B/s・書き 4.0 KiB/s",
@@ -139,10 +139,34 @@ fn 札に今の値を出す() {
 }
 
 #[test]
+fn 節が読めても値が無い札は_0_でなく値が無いと出す() {
+    let mut empty = now(&[]);
+    for section in [
+        &mut empty.cpu,
+        &mut empty.load,
+        &mut empty.memory,
+        &mut empty.pressure,
+        &mut empty.temperature,
+        &mut empty.network,
+        &mut empty.disk,
+    ] {
+        *section = Section::Ready(Vec::new());
+    }
+    let blank = harness(opened("/", json(&empty)));
+    assert_eq!(blank.query_all_by_label("値がありません").count(), 7);
+    assert!(blank.query_by_label("0 B/s").is_none());
+    // 2 つの値の片方だけが無ければ、その値だけ「—」。
+    let mut half = now(&[]);
+    half.network = samples(&[("transmit", 2048.0)]);
+    harness(opened("/", json(&half))).get_by_label("受け —・送り 2.0 KiB/s");
+}
+
+#[test]
 fn 表は_container_の_cpu_とメモリと_process_の_cpu() {
     let harness = harness(opened("/", json(&now(&[]))));
+    // container の名は、表と、container の CPU の図の名の札の 2 か所に出る。
+    assert_eq!(harness.query_all_by_label("sample-01.box").count(), 2);
     for label in [
-        "sample-01.box",
         "40%",
         "1.0 GiB",
         "sample-02.box",
@@ -158,14 +182,7 @@ fn 表は_container_の_cpu_とメモリと_process_の_cpu() {
 #[test]
 fn 線の図は節ごとに出し_聞けなかった節は訳を出す() {
     let harness = harness(opened("/", json(&now(&[]))));
-    for label in [
-        "CPU（芯ごと）",
-        "■ 芯 0",
-        "■ 芯 1",
-        "■ 受け",
-        "■ 書き",
-        "■ sample-01.box",
-    ] {
+    for label in ["CPU（芯ごと）", "芯 0", "芯 1", "受け", "書き"] {
         harness.get_by_label(label);
     }
     harness.get_by_label("時間内に答えがありません");

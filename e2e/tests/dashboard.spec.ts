@@ -28,9 +28,17 @@ test('URL の窓で 24 時間の点を読み、戻ると 1 時間に戻る', asy
   expect(problems).toEqual([]);
 });
 
-test('15 秒ごとに読み直す', async ({ page }) => {
-  // 時計は偽にしない（偽の時計は描く回も止め、画面が起きない）。本当に 15 秒待つ。
+test('16 秒ごとに読み直す（早すぎず、遅すぎず）', async ({ page }) => {
+  // 時計は偽にしない（偽の時計は描く回も止め、画面が起きない）。本当に待つ。
+  const asked: number[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/now')) asked.push(Date.now());
+  });
   await openReady(page);
   await expect(body(page)).toHaveAttribute('data-now', 'ready');
-  await page.waitForRequest((request) => request.url().endsWith('/api/now'), { timeout: 25_000 });
+  await expect.poll(() => asked.length, { timeout: 25_000 }).toBeGreaterThanOrEqual(2);
+  // 描くのは 1 秒ごとなので、間は 16〜17 秒。
+  const gap = asked[1] - asked[0];
+  expect(gap).toBeGreaterThan(15_000);
+  expect(gap).toBeLessThan(19_000);
 });
