@@ -32,6 +32,9 @@ card-disk = Disk
 disk-values = Read { $read } · written { $written }
 
 # Tables
+glow = Glow
+glow-note = Left: a pillar per core (height is usage; the lines across are the last minute, fainter when older). Right: a ring of containers (size is memory, brightness is CPU). The ground colour is memory pressure, and it pulses from warning up.
+glow-no-cpu = CPU could not be read, so the pillars are off (the CPU card below says why).
 containers = Containers (most CPU first)
 processes = Processes (most CPU first)
 column-name = Name
