@@ -1,0 +1,8 @@
+d ./licenses
+f ./licenses/musl-COPYRIGHT
+f ./licenses/rust-std-COPYRIGHT.html
+f ./licenses/third-party-holders.txt
+f ./licenses/machine-metrics-view-LICENSE
+f ./licenses/machine-metrics-view-server.third-party.txt
+f ./licenses/machine-metrics-view-web.third-party.txt
+f ./machine-metrics-view-server
