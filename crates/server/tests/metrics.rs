@@ -1,7 +1,7 @@
 //! 画面が読む値の道（`GET /api/now`・`GET /api/range`）を、偽の Prometheus を相手に見る。
 mod common;
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::extract::RawQuery;
@@ -67,10 +67,16 @@ fn found(promql: &str) -> (&'static str, Vec<(&'static str, f64)>) {
 
 /// 偽の Prometheus。問いの字で、決めた系列を返す。
 async fn prometheus() -> Fake {
+    prometheus_after(Duration::ZERO).await
+}
+
+/// 問いごとに `wait` だけ待ってから答える偽の Prometheus。
+async fn prometheus_after(wait: Duration) -> Fake {
     let routes = Router::new()
         .route(
             "/api/v1/query",
-            get(|RawQuery(raw): RawQuery| async move {
+            get(move |RawQuery(raw): RawQuery| async move {
+                tokio::time::sleep(wait).await;
                 let pairs = query::parse(&raw.unwrap_or_default());
                 let (label, values) = found(query::one(&pairs, "query").unwrap());
                 let result: Vec<String> = values
@@ -90,7 +96,8 @@ async fn prometheus() -> Fake {
         )
         .route(
             "/api/v1/query_range",
-            get(|RawQuery(raw): RawQuery| async move {
+            get(move |RawQuery(raw): RawQuery| async move {
+                tokio::time::sleep(wait).await;
                 let pairs = query::parse(&raw.unwrap_or_default());
                 let (label, values) = found(query::one(&pairs, "query").unwrap());
                 let start = query::one(&pairs, "start").unwrap();
@@ -324,4 +331,40 @@ async fn 知らない引数と窓は_400() {
             "{path}"
         );
     }
+}
+
+#[tokio::test]
+async fn 遅い時も_問いを並べて送り_上限より前に答える() {
+    let fake = prometheus_after(Duration::from_millis(1500)).await;
+    let app = app_with(config(&fake.url()));
+    let begun = Instant::now();
+    let range: Range = read(&app, "/api/range?window=24h").await;
+    assert!(
+        begun.elapsed() < Duration::from_secs(4),
+        "{:?}",
+        begun.elapsed()
+    );
+    assert_eq!(series_names(&range.containers), ["a.box", "b.box", "c.box"]);
+    assert!(range.memory.ready().is_some());
+}
+
+#[tokio::test]
+async fn 節が上限を過ぎれば時間切れの訳で答え_控える() {
+    let fake = prometheus_after(Duration::from_secs(6)).await;
+    let app = app_with(config(&fake.url()));
+    let begun = Instant::now();
+    let now: Now = read(&app, "/api/now").await;
+    assert!(
+        begun.elapsed() < Duration::from_secs(5),
+        "{:?}",
+        begun.elapsed()
+    );
+    assert_eq!(
+        why(&now.memory).value("why"),
+        Some(&Text::new("upstream-slow").into())
+    );
+    // 控えの間は、聞き直さない。
+    let asked = fake.seen().len();
+    let _: Now = read(&app, "/api/now").await;
+    assert_eq!(fake.seen().len(), asked);
 }

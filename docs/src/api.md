@@ -11,7 +11,7 @@
 
 ## 値の読み方
 
-server は、machine-metrics の Prometheus（`MACHINE_METRICS_VIEW_PROMETHEUS_URL`）の HTTP API に、決めた問い（PromQL）だけを送る（`crates/server/src/metrics.rs` の表。画面の引数から組まない）。1 度の問いは 4 秒まで待ち、送り直さない。答えは 15 秒控え、その間の問い合わせには Prometheus に聞き直さない（値を集める job が 15 秒ごとなので）。聞けなかった答えも同じ長さ控える。
+server は、machine-metrics の Prometheus（`MACHINE_METRICS_VIEW_PROMETHEUS_URL`）の HTTP API に、決めた問い（PromQL）だけを送る（`crates/server/src/metrics.rs` の表。画面の引数から組まない）。1 度の問いは 4 秒まで待ち、送り直さない。節の中の問いは並べて送り、節ごとに 4 秒で切る（過ぎた節は `upstream-slow` の訳。`/api/range` は container の組を決める `/api/now` の読みも並べて送る）。答えは 15 秒控え、その間の問い合わせには Prometheus に聞き直さない（値を集める job が 15 秒ごとなので）。聞けなかった答えも同じ長さ控える。
 
 答えは札・図ごとの節に分ける。節は `{"state":"ready","data":…}` か `{"state":"failed","data":<訳>}` で、聞けなかった節だけが訳を持つ（ほかの節は出す）。訳の鍵は `prometheus-unset`（聞く先が設定されていない）と `upstream-failed`（`why` が `upstream-unreachable`・`upstream-slow`・`upstream-unreadable`・`upstream-returned`）。
 
@@ -31,11 +31,11 @@ server は、machine-metrics の Prometheus（`MACHINE_METRICS_VIEW_PROMETHEUS_U
 
 ## `GET /api/now`
 
-引数は受けない（付ければ 400）。`at` は server が読んだ時刻（ms）で、ほかは上の節。節の中は `[{"name":…,"value":…}]`。
+引数は受けない（付ければ 400。空の値の引数（`?x=`）は、付けなかったのと同じ）。`at` は server が読んだ時刻（ms）で、ほかは上の節。節の中は `[{"name":…,"value":…}]`。
 
 ## `GET /api/range`
 
-引数は `window`（`1h` か `24h`。無ければ `1h`）だけ。ほかの名・2 つ目の `window`・知らない窓は 400 `ValidationException`。
+引数は `window`（`1h` か `24h`。無ければ `1h`。空の値の引数は、付けなかったのと同じ）だけ。ほかの名・2 つ目の `window`・知らない窓は 400 `ValidationException`。
 
 | 窓 | 点の間 | 点の数 |
 |---|---|---|

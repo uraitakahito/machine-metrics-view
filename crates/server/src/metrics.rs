@@ -4,6 +4,8 @@
 //!   点の間に合わせて `[5m]`。窓を点の間より短くすると、点の間の山を落とすため）。画面の引数から組まない。
 //! - 答えは [`KEEP`] の間控え、その間の問い合わせには Prometheus に聞き直さない（値を集める job が 15 秒ごとなので、
 //!   それより早く聞いても値は変わらない）。聞けなかった答えも同じ長さ控える（止まった Prometheus を責め続けない）。
+//! - 節の中の問いは並べて送り、節ごとに [`LIMIT`] で切る（過ぎた節は時間切れの訳）。遅い時も、server の 1 つの問い合わせの
+//!   上限（5 秒）より前に、節ごとの訳で答える。
 //! - container は数が多いので、`/api/now` の CPU の多い [`CONTAINERS`] 個だけを出す。`/api/range` の container の CPU と
 //!   メモリは、その組の系列だけを残す（点ごとに上位が入れ替わって線の数が揺れるのと、CPU とメモリで組が揃わないのを防ぐ）。
 use std::sync::Arc;
@@ -13,11 +15,16 @@ use machine_metrics_view_core::metrics::{Now, Range, Sample, Series, Window};
 use machine_metrics_view_core::section::Section;
 use machine_metrics_view_core::text::Text;
 use tokio::sync::Mutex;
+use tokio::task::JoinSet;
 
-use crate::prometheus::{Labels, Prometheus};
+use crate::prometheus::{Labels, Prometheus, failed};
 
 /// 答えを控える長さ。
 pub const KEEP: Duration = Duration::from_secs(15);
+
+/// 1 つの節を読み終えるまでの上限（節の問いは並べて送る）。server の 1 つの問い合わせの上限（5 秒）より短くし、遅い時も
+/// 節ごとの訳で答えて控えに書く（上限で落とされると、控えも訳も残らない）。
+pub const LIMIT: Duration = Duration::from_secs(4);
 
 /// 出す container の数（`/api/now` の CPU の多い順）。
 pub const CONTAINERS: usize = 12;
@@ -235,9 +242,12 @@ impl Metrics {
         {
             return answer.clone();
         }
-        // container の組は `/api/now` の物（now の鍵は、range の鍵を取らないので、重ねて持っても詰まらない）。
-        let now = self.now().await;
-        let answer = Arc::new(self.read_range(window, &now).await);
+        // container の組は `/api/now` の物。now は、点の並びと並べて読む（どちらも [`LIMIT`] の内に終わるので、1 つの
+        // 問い合わせが server の上限を越えない）。now の鍵は range の鍵を取らないので、重ねて持っても詰まらない。
+        let (now, mut range) = tokio::join!(self.now(), self.read_range(window));
+        range.containers = only(range.containers, &now.containers);
+        range.container_memory = only(range.container_memory, &now.containers);
+        let answer = Arc::new(range);
         *slot = Some((Instant::now(), answer.clone()));
         answer
     }
@@ -308,7 +318,8 @@ impl Metrics {
         }
     }
 
-    async fn read_range(&self, window: Window, now: &Now) -> Range {
+    /// 点の並び（container は、まだ組で絞っていない）。
+    async fn read_range(&self, window: Window) -> Range {
         let (start, end) = window.span(now_millis() / 1000);
         let p = self.prometheus.as_ref();
         let ask = |asks| series(p, asks, window, start, end);
@@ -344,8 +355,8 @@ impl Metrics {
             temperature,
             network,
             disk,
-            containers: only(containers, &now.containers),
-            container_memory: only(container_memory, &now.containers),
+            containers,
+            container_memory,
         }
     }
 }
@@ -386,35 +397,25 @@ fn only(all: Section<Vec<Series>>, top: &Section<Vec<Sample>>) -> Section<Vec<Se
     }
 }
 
-/// 節の今の値（問いの順。1 つでも聞けなければ、その訳）。
+/// 節の今の値（問いの順）。
 async fn samples(prometheus: Option<&Prometheus>, asks: &[Ask]) -> Section<Vec<Sample>> {
-    let Some(prometheus) = prometheus else {
-        return Section::Failed(unset());
-    };
-    let mut out = Vec::new();
-    for ask in asks {
-        let Some(promql) = ask.now else { continue };
-        match prometheus.instant(promql).await {
-            Ok(found) => {
-                let mut found: Vec<Sample> = found
-                    .into_iter()
-                    .filter_map(|(labels, value)| {
-                        Some(Sample {
-                            name: ask.name.of(&labels)?,
-                            value,
-                        })
-                    })
-                    .collect();
-                found.sort_by(|a, b| a.name.cmp(&b.name));
-                out.extend(found);
-            }
-            Err(why) => return Section::Failed(why),
-        }
-    }
-    Section::Ready(out)
+    gather(
+        prometheus,
+        asks,
+        |ask| ask.now,
+        |p, promql| async move { p.instant(promql).await },
+    )
+    .await
+    .map(|found| {
+        found
+            .into_iter()
+            .map(|(name, value)| Sample { name, value })
+            .collect()
+    })
+    .into()
 }
 
-/// 節の点の並び（問いの順。1 つでも聞けなければ、その訳）。
+/// 節の点の並び（問いの順）。
 async fn series(
     prometheus: Option<&Prometheus>,
     asks: &[Ask],
@@ -422,32 +423,60 @@ async fn series(
     start: i64,
     end: i64,
 ) -> Section<Vec<Series>> {
-    let Some(prometheus) = prometheus else {
-        return Section::Failed(unset());
-    };
-    let mut out = Vec::new();
-    for ask in asks {
-        let Some(promql) = ask.range(window) else {
-            continue;
-        };
-        match prometheus.range(promql, start, end, window.step()).await {
-            Ok(found) => {
-                let mut found: Vec<Series> = found
-                    .into_iter()
-                    .filter_map(|(labels, points)| {
-                        Some(Series {
-                            name: ask.name.of(&labels)?,
-                            points,
-                        })
-                    })
-                    .collect();
-                found.sort_by(|a, b| a.name.cmp(&b.name));
-                out.extend(found);
-            }
-            Err(why) => return Section::Failed(why),
-        }
+    let step = window.step();
+    gather(
+        prometheus,
+        asks,
+        |ask| ask.range(window),
+        move |p, promql| async move { p.range(promql, start, end, step).await },
+    )
+    .await
+    .map(|found| {
+        found
+            .into_iter()
+            .map(|(name, points)| Series { name, points })
+            .collect()
+    })
+    .into()
+}
+
+/// 節の問い（`pick` が選んだ PromQL）を並べて送り、名の付いた答えを問いの順に集める（同じ問いの中は名の順）。1 つでも
+/// 聞けなければ、その訳。節の読みのみなが [`LIMIT`] を過ぎれば、時間切れの訳（残りの問いは止める）。
+async fn gather<U, Fut>(
+    prometheus: Option<&Prometheus>,
+    asks: &[Ask],
+    pick: impl Fn(&Ask) -> Option<&'static str>,
+    run: impl Fn(Prometheus, &'static str) -> Fut,
+) -> Result<Vec<(String, U)>, Text>
+where
+    U: Send + 'static,
+    Fut: Future<Output = Result<Vec<(Labels, U)>, Text>> + Send + 'static,
+{
+    let prometheus = prometheus.ok_or_else(unset)?;
+    let mut asked = JoinSet::new();
+    for (n, ask) in asks.iter().enumerate() {
+        let Some(promql) = pick(ask) else { continue };
+        let name = ask.name;
+        let answer = run(prometheus.clone(), promql);
+        asked.spawn(async move { (n, name, answer.await) });
     }
-    Section::Ready(out)
+    let read = async move {
+        let mut found = Vec::new();
+        while let Some(done) = asked.join_next().await {
+            let (n, name, answer) = done.map_err(|_| failed(Text::new("upstream-unreadable")))?;
+            let mut named: Vec<(String, U)> = answer?
+                .into_iter()
+                .filter_map(|(labels, value)| Some((name.of(&labels)?, value)))
+                .collect();
+            named.sort_by(|a, b| a.0.cmp(&b.0));
+            found.push((n, named));
+        }
+        found.sort_by_key(|(n, _)| *n);
+        Ok(found.into_iter().flat_map(|(_, named)| named).collect())
+    };
+    tokio::time::timeout(LIMIT, read)
+        .await
+        .unwrap_or_else(|_| Err(failed(Text::new("upstream-slow"))))
 }
 
 #[cfg(test)]
