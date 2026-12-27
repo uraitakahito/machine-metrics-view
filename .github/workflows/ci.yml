@@ -168,7 +168,7 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # ECR Public が断った時・取り直しを使い切った時は、同じ digest を予備の置き場から取り、FROM を差し替える旗を build に渡す（AI-123）。
+      # ECR Public が断った時・取り直しを使い切った時は、同じ digest を予備の置き場から取り、FROM を差し替える旗を build に渡す。
       - name: 元の image を先に取る（registry との通信が切れたら、取りだけをやり直す）
         run: ci/pull-image.sh --build-args "$RUNNER_TEMP/base-image.args" Containerfile
       # 出どころの記録（provenance・SBOM）は付けない。付ける時は、中身を見てから。

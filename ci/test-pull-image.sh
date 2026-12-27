@@ -40,7 +40,7 @@ printf 'FROM public.ecr.aws/docker/library/rust:1-alpine\n' >"$work/nodigest"
 # $1 は場合の名、$2 は期待する exit、$3 は期待する docker pull の回数、$4 は出力に在るべき字（空なら見ない）、
 # $5 は偽の docker の筋書き、残りは script の引数。
 # total（長さ）を決めた場合は、取りに 0.3 秒かける。待ちは整数秒なので、取りが一瞬だと、script が時刻を読む所が整数秒の
-# ちょうど境に来て、時計の小さな揺れで読みが 1 秒違い、取りの回数がずれる（AI-123 の review-11 で 1 度落ちた）。
+# ちょうど境に来て、時計の小さな揺れで読みが 1 秒違い、取りの回数がずれる（遅い container で 1 度落ちた）。
 expect() {
   local name=$1 want=$2 pulls=$3 text=$4 plan=$5 got=0 count
   shift 5
@@ -121,7 +121,7 @@ expect "digest の無い FROM だけの file は断る" 1 0 "NG: " ok "$work/nod
 expect "在らない file は断る" 1 0 "NG: " ok "$work/no-such-file"
 expect "引数が無ければ断る" 2 0 "使い方" ok
 
-# --build-args（AI-123）: ECR Public の docker/library の image は、月の上限の断りなら待たずに、ほかの落ちで長さを使い切ったら落ちる前に、
+# --build-args: ECR Public の docker/library の image は、月の上限の断りなら待たずに、ほかの落ちで長さを使い切ったら落ちる前に、
 # 同じ digest を予備から取り、build に渡す差し替えの旗を file に書く。予備を使わなければ、file は空。
 m=mirror.gcr.io/library/rust@sha256:$(printf 'a%.0s' $(seq 1 64))
 ctx="--build-context=$a=docker-image://$m"

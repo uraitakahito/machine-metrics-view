@@ -111,14 +111,14 @@ mod tests {
             ("MACHINE_METRICS_VIEW_LISTEN", "127.0.0.1:18910"),
             (
                 "MACHINE_METRICS_VIEW_PROMETHEUS_URL",
-                "http://machine-metrics.box:9090/",
+                "http://prometheus.test:9090/",
             ),
         ])
         .unwrap();
         assert_eq!(settings.listen, "127.0.0.1:18910");
         assert_eq!(
             settings.prometheus.map(|p| p.url()).as_deref(),
-            Some("http://machine-metrics.box:9090")
+            Some("http://prometheus.test:9090")
         );
         let empty = read(&[
             ("MACHINE_METRICS_VIEW_LISTEN", ""),

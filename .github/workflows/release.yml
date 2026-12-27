@@ -37,7 +37,7 @@ jobs:
         run: |
           ci/check-release-version.sh "$GITHUB_REF_NAME"
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "tag が main の上に無い" >&2; exit 1; }
-      # 予備の置き場への替えは ci.yml の job image と同じ（AI-123）。予備は同じ digest なので、中身は変わらない。
+      # 予備の置き場への替えは ci.yml の job image と同じ。予備は同じ digest なので、中身は変わらない。
       - name: 元の image を先に取る（registry との通信が切れたら、取りだけをやり直す）
         run: ci/pull-image.sh --build-args "$RUNNER_TEMP/base-image.args" Containerfile
       # 出どころの記録（provenance・SBOM）は付けない。付ける時は、中身を見てから。
@@ -112,7 +112,7 @@ jobs:
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           ci/check-image-absent.sh "$IMAGE:$GITHUB_REF_NAME"
           docker tag machine-metrics-view:release "$IMAGE:$GITHUB_REF_NAME"
-          # ghcr.io は、受けた層を「unknown blob」と答えて断ることがある（AI-115）。置き損ねたら、置くだけをやり直す。
+          # ghcr.io は、受けた層を「unknown blob」と答えて断ることがある。置き損ねたら、置くだけをやり直す。
           ci/push-image.sh "$IMAGE:$GITHUB_REF_NAME"
           # grep -m1 は pipe で受けない（pipefail の下で、前の命令が書き終える前に grep が閉じると落ちうる: SC2337）。
           repo_digests=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$GITHUB_REF_NAME")
@@ -124,7 +124,7 @@ jobs:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           docker rmi "$IMAGE:$GITHUB_REF_NAME" machine-metrics-view:release
-          # 置いた直後の取りも、ghcr.io の一時の不調で切れうる（AI-115）。切れたら、取りだけをやり直す（release を書く前に落ちると、
+          # 置いた直後の取りも、ghcr.io の一時の不調で切れうる。切れたら、取りだけをやり直す（release を書く前に落ちると、
           # tag だけが在って release が無い形になり、job の流し直しは「もうある」で止まる）。取りの長さは job の上限に合わせて縮める。
           printf '%s\n' "$IMAGE@$DIGEST" > "$RUNNER_TEMP/pushed.txt"
           PULL_IMAGE_TOTAL_SECONDS=120 ci/pull-image.sh "$RUNNER_TEMP/pushed.txt"
