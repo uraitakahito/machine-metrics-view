@@ -7,9 +7,11 @@
 use egui::{CentralPanel, Panel, RichText, ScrollArea, Ui};
 use machine_metrics_view_core::metrics::{Now, Range, Window};
 use machine_metrics_view_core::query;
+use machine_metrics_view_core::section::Section;
 use machine_metrics_view_core::{NAME, VERSION, clock};
 
 use crate::dashboard;
+use crate::glow::{self, Motion};
 use crate::i18n::{self, Lang, t_with};
 use crate::parts::remote;
 use crate::remote::{Failure, Fetch, Remote};
@@ -42,6 +44,8 @@ pub struct Status {
     pub range: &'static str,
     /// 古い job の部（`container,process` のように `,` でつなぐ。無ければ空）。
     pub stale: String,
+    /// 光の盤に最後に描いた物の数（まだ描いていなければ 0）。
+    pub glow: usize,
 }
 
 /// 画面の全部。
@@ -55,6 +59,14 @@ pub struct App {
     next_id: u64,
     /// 最後に読み直した時刻（ms）。まだ時刻を渡されていなければ無し。
     read_at: Option<i64>,
+    /// 今の時刻（ms。[`App::tick`] で受けた物）。
+    millis: i64,
+    /// 動きを減らす設定（`prefers-reduced-motion`）。補いと脈を止める。
+    calm: bool,
+    /// 光の盤の、時と共に移る物。
+    motion: Motion,
+    /// 光の盤に最後に描いた物の数。
+    glow: usize,
 }
 
 impl App {
@@ -68,6 +80,10 @@ impl App {
             effects: Vec::new(),
             next_id: 0,
             read_at: None,
+            millis: 0,
+            calm: false,
+            motion: Motion::default(),
+            glow: 0,
         };
         app.window = window_of(location);
         app.reload();
@@ -88,6 +104,7 @@ impl App {
 
     /// 今の時刻（ms）を渡す。前の読み直しから [`REFRESH`] が過ぎていれば、読み直す。
     pub fn tick(&mut self, millis: i64) {
+        self.millis = millis;
         match self.read_at {
             None => self.read_at = Some(millis),
             Some(at) if millis - at >= REFRESH => {
@@ -96,6 +113,27 @@ impl App {
             }
             Some(_) => {}
         }
+    }
+
+    /// 動きを減らす設定（`prefers-reduced-motion`）を渡す。開いている間に替わっても渡す。
+    pub fn set_calm(&mut self, calm: bool) {
+        self.calm = calm;
+    }
+
+    /// 光の盤が動いている（値の補いの途中か、memory pressure の脈）。描き直し続ける要がある。
+    pub fn moving(&self) -> bool {
+        self.motion.moving(self.millis, self.calm) || (!self.calm && self.level() >= 2.0)
+    }
+
+    /// memory pressure（読めなければ 0）。
+    fn level(&self) -> f64 {
+        let Some(Section::Ready(levels)) = self.now.data().map(|now| &now.pressure) else {
+            return 0.0;
+        };
+        levels
+            .iter()
+            .find(|s| s.name == "level")
+            .map_or(0.0, |s| s.value)
     }
 
     /// URL が替わった（ブラウザの戻ると進む）。
@@ -150,10 +188,11 @@ impl App {
                 .data()
                 .map(|now| dashboard::stale(now).join(","))
                 .unwrap_or_default(),
+            glow: self.glow,
         }
     }
 
-    /// 描く: 上の帯に名と版と読んだ時刻、その下に今の値・窓の札・線の図。
+    /// 描く: 上の帯に名と版と読んだ時刻、その下に光の盤・今の値・窓の札・線の図。
     pub fn ui(&mut self, ui: &mut Ui) {
         i18n::set(self.lang);
         Panel::top("bar").show(ui, |ui| {
@@ -167,16 +206,29 @@ impl App {
                 }
             });
         });
+        if let Some(now) = self.now.data() {
+            self.motion.read(now, self.millis, self.calm);
+        }
+        let cores = self.motion.cores(self.millis, self.calm);
+        let pulse = glow::pulse(self.level(), self.millis, self.calm);
         let mut reload = false;
         let mut picked = None;
+        let mut glows = None;
         CentralPanel::default().show(ui, |ui| {
             ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                if let Some(now) = self.now.data() {
+                    glows = Some(glow::panel(ui, now, &cores, &self.motion, pulse));
+                    ui.add_space(12.0);
+                }
                 reload |= remote(ui, &self.now, dashboard::now);
                 ui.add_space(16.0);
                 picked = dashboard::windows(ui, self.window);
                 reload |= remote(ui, &self.range, dashboard::range);
             });
         });
+        if let Some(count) = glows {
+            self.glow = count;
+        }
         if reload {
             self.reload();
         }

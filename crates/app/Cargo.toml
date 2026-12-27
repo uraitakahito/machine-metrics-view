@@ -1,6 +1,6 @@
 # machine-metrics-view の画面（egui）。WebAssembly にして、server（crates/server）が配る。
 # 画面の状態と頼み（src/app.rs）・計器盤（src/dashboard.rs。線の図は src/chart.rs、小さい部品は src/parts.rs、値の字は
-# src/format.rs）・server から読む物（src/remote.rs）・色（src/theme.rs。暗い地だけ）・字の言葉（src/i18n.rs と locales/）。
+# src/format.rs）・光の盤（src/glow.rs と glow.wgsl。描き手は src/gpu.rs）・server から読む物（src/remote.rs）・色（src/theme.rs。暗い地だけ）・字の言葉（src/i18n.rs と locales/）。
 # ブラウザの入口（src/web.rs）は wasm の時だけ。
 # native でも build・test できる（試験は egui_kittest で、部品を名で引いて見る）。ブラウザに出すのは wasm の時だけ。
 [package]
@@ -43,8 +43,8 @@ wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 # 画面を描く canvas と、`document.body` の `data-` の欄・ブラウザの言葉（`navigator.language`）・
 # 起こした時に canvas へ置く focus（`HtmlElement.focus`）・URL の path と引数（`location`）と、履歴に積む（History）・
-# 戻る・進む（`popstate`）を聞く（EventTarget）。今の時刻は web-sys が出す js-sys の `Date.now()`。
-web-sys = { version = "0.3", features = ["HtmlCanvasElement", "Window", "Document", "HtmlElement", "DomStringMap", "Navigator", "Location", "History", "EventTarget"] }
+# 戻る・進む（`popstate`）を聞く（EventTarget）・動きを減らす設定（`matchMedia` の MediaQueryList）。今の時刻は web-sys が出す js-sys の `Date.now()`。
+web-sys = { version = "0.3", features = ["HtmlCanvasElement", "Window", "Document", "HtmlElement", "DomStringMap", "Navigator", "Location", "History", "EventTarget", "MediaQueryList"] }
 
 [dev-dependencies]
 # 訳の file を読んで、鍵と変数の名を拾う（tests/locales.rs。fluent-bundle が使う物と同じ版）。
@@ -53,6 +53,8 @@ fluent-syntax = "0.12"
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 # 画面の部品を、名で引いて見る（絵の比べはしないので、snapshot・wgpu は入れない）。
 egui_kittest = { version = "0.38.1", default-features = false }
+# 光の盤の WGSL を、wgpu と同じ naga で確かめ、WebGL2 の GLSL ES 300 に変えられるかを見る（src/glow.rs の試験）。
+naga = { version = "30", default-features = false, features = ["wgsl-in", "glsl-out"] }
 
 [lints.clippy]
 await_holding_lock = "deny"

@@ -248,6 +248,8 @@ fn 状態は窓と読みと古さ() {
             now: "ready",
             range: "ready",
             stale: "container".into(),
+            // まだ描いていない。
+            glow: 0,
         }
     );
     let waiting = App::new(Lang::En, "/");
@@ -255,4 +257,25 @@ fn 状態は窓と読みと古さ() {
         (waiting.status().now, waiting.status().stale.as_str()),
         ("loading", "")
     );
+}
+
+#[test]
+fn 光の盤は今の値を読めたら描き_物の数を状態に出す() {
+    let lit = harness(opened("/", json(&now(&[]))));
+    lit.get_by_label("光の盤");
+    // 地 1・柱 4（芯 4 つ）・尾 4（1 回ぶん）・環 1・粒 2。
+    assert_eq!(lit.state().status().glow, 12);
+    // 今の値を読めていなければ、描かない。
+    let waiting = harness(App::new(Lang::Ja, "/"));
+    assert!(waiting.query_by_label("光の盤").is_none());
+    assert_eq!(waiting.state().status().glow, 0);
+}
+
+#[test]
+fn memory_pressure_が注意より上なら動き続け_動きを減らす設定では止まる() {
+    let mut app = opened("/", json(&now(&[])));
+    app.tick(AT);
+    assert!(app.moving());
+    app.set_calm(true);
+    assert!(!app.moving());
 }

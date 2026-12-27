@@ -2,13 +2,15 @@
 //!
 //! 画面（[`App`]）を canvas に出す。ここは薄い層:
 //! - ブラウザの言葉（`navigator.language`）と、開いた URL の path と引数（`location`）を渡す。戻る・進む（`popstate`）でも渡し直す。
-//! - 今の時刻（`Date.now()`）を描くたびに渡し、1 秒ごとに描き直す（画面が決めた長さごとに読み直すため）。
+//! - 今の時刻（`Date.now()`）を描くたびに渡し、1 秒ごとに描き直す（画面が決めた長さごとに読み直すため）。光の盤が動いている
+//!   間（値の補い・memory pressure の脈）は、続けて描き直す。
+//! - 動きを減らす設定（`prefers-reduced-motion`。開いている間に替わっても）を渡す。
 //! - 画面の頼み（[`Effect`]）を行う: 同じ源の server の `/api/…` を読む（ehttp。ブラウザの fetch。CSP の `connect-src 'self'`）・
 //!   URL を替えて履歴に積む。
 //! - 画面の今の状態を、`document.body` の `data-` の欄に書く（`data-state`・`data-lang`・`data-window`・`data-now`・`data-range`・
-//!   `data-stale`。ブラウザの試験が読む）。
+//!   `data-stale`・`data-glow`。ブラウザの試験が読む）。
 //! - 起こしたら canvas に focus を置く（egui は canvas の key だけを聞く）。
-//! - 描き手は wgpu の WebGL2 だけ（[`options`]）。
+//! - 描き手は wgpu の WebGL2 だけ（[`options`]）。光の盤の描き手（`gpu.rs`）を、起こす時に置く。
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -18,7 +20,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
 use crate::i18n::Lang;
-use crate::{App, Effect, Failure, Fetch, Status, theme};
+use crate::{App, Effect, Failure, Fetch, Status, gpu, theme};
 
 /// JavaScript から起こす取っ手。
 #[wasm_bindgen]
@@ -50,6 +52,9 @@ impl WebHandle {
                 options(),
                 Box::new(move |cc| {
                     theme::apply(&cc.egui_ctx);
+                    if let Some(state) = &cc.wgpu_render_state {
+                        gpu::install(state);
+                    }
                     Ok(Box::new(Shell::new(&cc.egui_ctx, lang)))
                 }),
             )
@@ -87,6 +92,8 @@ struct Shell {
     popped: Rc<Cell<bool>>,
     /// `popstate` の聞き手（落とすと外れるので、持っておく）。
     _popstate: Closure<dyn FnMut()>,
+    /// 動きを減らす設定か。
+    calm: Rc<Cell<bool>>,
     /// `data-` の欄に書いてある状態。
     written: Option<Status>,
 }
@@ -101,17 +108,20 @@ impl Shell {
                 ctx.request_repaint();
             }
         });
+        let mut calm = Rc::new(Cell::new(false));
         if let Some(window) = web_sys::window() {
             let listener = popstate.as_ref().unchecked_ref();
             if let Err(error) = window.add_event_listener_with_callback("popstate", listener) {
                 log::error!("戻る・進むを聞けない: {error:?}");
             }
+            calm = watch_calm(&window, ctx.clone());
         }
         Self {
             app: App::new(lang, &location()),
             answers: channel(),
             popped,
             _popstate: popstate,
+            calm,
             written: None,
         }
     }
@@ -164,6 +174,7 @@ impl eframe::App for Shell {
         if self.popped.take() {
             self.app.moved(&location());
         }
+        self.app.set_calm(self.calm.get());
         #[allow(clippy::cast_possible_truncation)]
         self.app.tick(web_sys::js_sys::Date::now() as i64);
         self.app.ui(ui);
@@ -171,13 +182,40 @@ impl eframe::App for Shell {
         for effect in self.app.take_effects() {
             self.perform(effect, &ctx);
         }
-        ctx.request_repaint_after(Duration::from_secs(1));
+        if self.app.moving() {
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(Duration::from_secs(1));
+        }
         let status = self.app.status();
         if self.written.as_ref() != Some(&status) {
             write(&status);
             self.written = Some(status);
         }
     }
+}
+
+/// 動きを減らす設定か（替わったら、置き場の値を替えて描き直す）。
+fn watch_calm(window: &web_sys::Window, ctx: egui::Context) -> Rc<Cell<bool>> {
+    let Some(query) = window
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+    else {
+        return Rc::new(Cell::new(false));
+    };
+    let on = Rc::new(Cell::new(query.matches()));
+    let (seen, read) = (on.clone(), query.clone());
+    // 画面を閉じるまで聞くので、手放さない。
+    let act = Closure::<dyn Fn()>::new(move || {
+        seen.set(read.matches());
+        ctx.request_repaint();
+    })
+    .into_js_value();
+    if let Err(error) = query.add_event_listener_with_callback("change", act.unchecked_ref()) {
+        log::warn!("動きを減らす設定の替わりを聞けない: {error:?}");
+    }
+    on
 }
 
 /// 今の URL の path と引数（`/?window=24h`）。
@@ -204,6 +242,7 @@ fn write(status: &Status) {
         ("now", status.now),
         ("range", status.range),
         ("stale", status.stale.as_str()),
+        ("glow", &status.glow.to_string()),
     ] {
         if let Err(error) = data.set(name, value) {
             log::warn!("data-{name} を書けない: {error:?}");

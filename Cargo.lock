@@ -1361,6 +1361,7 @@ dependencies = [
  "fluent-syntax",
  "log",
  "machine-metrics-view-core",
+ "naga",
  "serde",
  "serde_json",
  "wasm-bindgen",
