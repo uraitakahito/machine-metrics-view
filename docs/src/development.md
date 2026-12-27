@@ -31,20 +31,21 @@ shellcheck ci/*.sh               # ci/ の script の書き方
 
 | 所 | 中身 |
 |---|---|
-| `crates/server/` | server（package `machine-metrics-view`・binary `machine-metrics-view-server`）。`src/config.rs` 設定・`src/guard.rs` アクセス制御（時間切れも）・`src/errors.rs` 断る答えの形と字・`src/lib.rs` パス（`/healthz` と、層の重ね方）と設定の既定・`src/web.rs` 画面を配るパス・`src/licenses.rs` 許しの文のパス（`/licenses/<名>`）・`build.rs` build した画面（無ければ代わりの物）を埋め込む支度 |
+| `crates/server/` | server（package `machine-metrics-view`・binary `machine-metrics-view-server`）。`src/config.rs` 設定・`src/guard.rs` アクセス制御（時間切れも）・`src/errors.rs` 断る答えの形と字・`src/lib.rs` パス（`/healthz` と、層の重ね方）と設定の既定・`src/metrics.rs` 値の道（`/api/now`・`/api/range`）と、送る PromQL の表（定数だけ）と 15 秒の控え・`src/prometheus.rs` Prometheus の `query`・`query_range` を呼ぶ所・`src/web.rs` 画面を配るパス・`src/licenses.rs` 許しの文のパス（`/licenses/<名>`）・`build.rs` build した画面（無ければ代わりの物）を埋め込む支度 |
 | `crates/server/web-src/` | 画面の入口の HTML・style・起こす script・tab の印（`index.html`・`app.css`・`boot.js`・`favicon.svg`）。inline の script・`<style>` は書かない（CSP が断る。要素の `style` 属性だけは、eframe 0.38 が文字の入力の要素などの位置を書くので許す。egui・eframe の版を上げた時は、ブラウザの試験の「CSP の違反は 0」で、要る許しが増えていないかを見る） |
 | `crates/server/web/` | build した画面（`screen.js`・`screen_bg.wasm`）。`ci/build-web.sh` が置く。**git には入れない** |
 | `crates/app/` | 画面（package `machine-metrics-view-app`。egui）。`src/lib.rs` 入口・`src/app.rs` 画面の状態と描く所・`src/theme.rs` 色（暗い地だけ）・`src/i18n.rs` 字の言葉（`locales/ja/main.ftl`・`locales/en/main.ftl` を埋め込む。Fluent）・`src/web.rs` ブラウザの入口（wasm の時だけ。描き手を WebGL2 に限る・`data-` の欄）。native でも build・test でき（`tests/` は egui_kittest で部品を名で引く）、eframe・wgpu・wasm-bindgen は wasm の時だけの依存 |
-| `crates/core/` | 芯（package `machine-metrics-view-core`）。画面の名と版・節ごとの成否・訳の鍵と値・誤りの答えの本文と、時刻・URL の引数の字の書き方。画面を持たず、async でもない。server と画面の両方が使う（wasm でも build する） |
-| `e2e/` | 画面のブラウザの試験（Playwright。下の「ブラウザの試験」）。`tests/` 試験 |
+| `crates/core/` | 芯（package `machine-metrics-view-core`）。画面の名と版・節ごとの成否・訳の鍵と値・誤りの答えの本文と、時刻・URL の引数の字の書き方と、`/api/…` の答えの型と窓（`src/metrics.rs`）。画面を持たず、async でもない。server と画面の両方が使う（wasm でも build する） |
+| `e2e/` | 画面のブラウザの試験（Playwright。下の「ブラウザの試験」）。`stub.mjs` 偽の Prometheus・`tests/` 試験 |
 | `ci/` | CI と手元で流す script（下の表） |
 | `docs/` | この本（mdBook） |
 
 ## ブラウザの試験
 
-`e2e/` は、画面を本物のブラウザ（Playwright の Chromium）で開く試験です。同じ commit の `machine-metrics-view-server` を `127.0.0.1:0` で起こし、起きた行の `listen=` から port を読んで向けます（`e2e/playwright.config.ts`）。Node の版は `e2e/.node-version`、依存は `e2e/pnpm-lock.yaml` のとおりで、公開から 2 日たっていない版は入れません（`e2e/pnpm-workspace.yaml`）。
+`e2e/` は、画面を本物のブラウザ（Playwright の Chromium）で開く試験です。偽の Prometheus（`e2e/stub.mjs`）と、同じ commit の `machine-metrics-view-server` を、それぞれ `127.0.0.1:0` で起こし、起きた行の `listen=` から port を読んで向けます（`e2e/playwright.config.ts`。server の `MACHINE_METRICS_VIEW_PROMETHEUS_URL` を偽の相手に向ける）。Node の版は `e2e/.node-version`、依存は `e2e/pnpm-lock.yaml` のとおりで、公開から 2 日たっていない版は入れません（`e2e/pnpm-workspace.yaml`）。
 
-- 見る物: `/healthz` の `web` が `built`・開くと console の誤りと CSP の違反が無く、画面が起き（`data-state` が `ready`）、題が `machine-metrics-view`・ブラウザの言葉が `data-lang` に出る。画面は canvas 1 枚なので、`document.body` の `data-` の欄を読みます。
+- 見る物: `/healthz` の `web` が `built`・開くと console の誤りと CSP の違反が無く、画面が起き（`data-state` が `ready`）、題が `machine-metrics-view`・ブラウザの言葉が `data-lang` に出る。画面は canvas 1 枚なので、`document.body` の `data-` の欄を読みます。値の道（`/api/now`・`/api/range`）は、偽の相手に向けた server から読み、どの節も読める・container は 12 個で CPU とメモリの組が揃う・24 時間の窓は 5 分ごと 288 点・知らない窓は 400 を見ます。
+- `stub.mjs` は、machine-metrics-view が送る問い（`crates/server/src/metrics.rs` の表）だけに、時刻から決まる作り物の値で答えます（芯 8 つ・container 14 個・process 12 個。名はみな作り物。ほかの問いの字は 400）。公開する写しも、この相手に向けた画面から撮ります。
 - 起こす server は、既定では `cargo build` してから `target/debug/machine-metrics-view-server` を使います。`MACHINE_METRICS_VIEW_E2E_SERVER` で binary を、`MACHINE_METRICS_VIEW_E2E_CHANNEL` で入っているブラウザ（`chrome` など）を指せます。Chromium は `pnpm exec playwright install --only-shell chromium` で入れます。
 
 ## ci/ の script
@@ -69,7 +70,7 @@ shellcheck ci/*.sh               # ci/ の script の書き方
 | `changes` | PR が文書だけを変えたかを判じる。文書だけなら、`web`・`e2e`・`image`・`advisories` を飛ばす |
 | `test` | fmt・clippy（native と wasm）・`cargo test`・字の見張り・ci の script の試験 |
 | `web` | 画面を build し、それを埋め込んだ server の試験を流す（`/healthz` の `web` が `built`） |
-| `e2e` | arm64 の runner で、画面を build し、それを埋め込んだ server（debug）を起こし、Chromium で画面の試験を流す（落ちたら、報告と写しを残す） |
+| `e2e` | arm64 の runner で、画面を build し、それを埋め込んだ server（debug）を、偽の Prometheus（`e2e/stub.mjs`）に向けて起こし、Chromium で画面の試験を流す（落ちたら、報告と写しを残す） |
 | `image` | arm64 の runner で `Containerfile` から image を作り、`ci/check-image.sh` と `ci/smoke-image.sh` で見る。元の image は `ci/pull-image.sh` で先に取る（ECR Public から。断られたら予備の `mirror.gcr.io` から。Docker Hub からは取らない） |
 | `advisories` | cargo-deny で、依存の弱点と license を見る（PR ごとと、週に 1 度） |
 

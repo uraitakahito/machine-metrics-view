@@ -23,6 +23,11 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "json
 # アクセス制御の層が、本文を上限まで読む・HEAD の答えの本文の大きさを見る。
 http-body = "1"
 http-body-util = "0.1"
+# Prometheus に聞く HTTP/1.1 の client（TLS は持たない。聞く先は http:// だけ）。
+hyper = { version = "1", default-features = false, features = ["client", "http1"] }
+hyper-util = { version = "0.1", default-features = false, features = ["client-legacy", "http1", "tokio"] }
+# /api/… の答え（芯の型）を JSON に書く。
+serde = "1"
 # 配る file の ETag（中身の SHA-256 の頭）。
 sha2 = "0.11"
 # /healthz と、アクセス制御の層が断る答えと、/api/… の誤りの答えの JSON。
@@ -39,8 +44,6 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["s
 [dev-dependencies]
 # gzip で返った答えを、試験が開いて中身を比べる（tests/web.rs）。
 flate2 = "1"
-# /api/… の答え（芯の型）を、試験が読む。
-serde = "1"
 # /healthz の now が RFC 3339 の時刻かを、試験が読む。
 time = { version = "0.3", features = ["parsing"] }
 tower = { version = "0.5", features = ["util"] }

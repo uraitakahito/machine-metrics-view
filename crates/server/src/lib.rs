@@ -7,17 +7,21 @@ pub mod config;
 mod errors;
 mod guard;
 mod licenses;
+pub mod metrics;
+pub mod prometheus;
 mod web;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
-use axum::extract::Path;
-use axum::http::{HeaderMap, header};
+use axum::extract::{Path, RawQuery};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use machine_metrics_view_core::metrics as metrics_core;
 use tower_http::compression::CompressionLayer;
 
 pub use crate::licenses::{DEFAULT_DIR as DEFAULT_LICENSES_DIR, HTML_CSP as LICENSES_HTML_CSP};
@@ -42,6 +46,10 @@ pub struct Config {
     pub timeout: Duration,
     /// `/licenses/<名>` が読む folder（既定は [`DEFAULT_LICENSES_DIR`]。image の `/licenses`）。
     pub licenses_dir: PathBuf,
+    /// 値を読む Prometheus の聞く先（`http://<host>:<port>`。既定は無し: どの節も「設定されていません」）。
+    pub prometheus: Option<String>,
+    /// `/api/…` の答えを控える長さ（既定は [`metrics::KEEP`]）。
+    pub keep: Duration,
 }
 
 impl Default for Config {
@@ -49,6 +57,8 @@ impl Default for Config {
         Self {
             timeout: REQUEST_TIMEOUT,
             licenses_dir: PathBuf::from(DEFAULT_LICENSES_DIR),
+            prometheus: None,
+            keep: metrics::KEEP,
         }
     }
 }
@@ -60,12 +70,36 @@ pub fn app() -> Router {
 
 /// 動かす Router（設定を渡す）。
 pub fn app_with(config: Config) -> Router {
-    let licenses_dir = std::sync::Arc::new(config.licenses_dir);
-    let mut router =
-        Router::new().route("/healthz", get(healthz)).route(
+    let licenses_dir = Arc::new(config.licenses_dir);
+    let values = Arc::new(metrics::Metrics::new(
+        config.prometheus.as_deref(),
+        config.keep,
+    ));
+    let for_range = values.clone();
+    let mut router = Router::new()
+        .route("/healthz", get(healthz))
+        .route(
             licenses::PATH,
             get(move |Path(name): Path<String>| async move {
                 licenses::serve(&licenses_dir, &name).await
+            }),
+        )
+        .route(
+            "/api/now",
+            get(move |RawQuery(raw): RawQuery| async move {
+                match window_of(raw.as_deref(), false) {
+                    Ok(_) => answer(&*values.now().await),
+                    Err(refused) => refused,
+                }
+            }),
+        )
+        .route(
+            "/api/range",
+            get(move |RawQuery(raw): RawQuery| async move {
+                match window_of(raw.as_deref(), true) {
+                    Ok(window) => answer(&*for_range.range(window).await),
+                    Err(refused) => refused,
+                }
             }),
         );
     for (n, asset) in web::ASSETS.iter().enumerate() {
@@ -86,6 +120,44 @@ pub fn app_with(config: Config) -> Router {
         .layer(middleware::from_fn(guard::guard))
         // 一番外に置く。guard が断った答えにも付く。
         .layer(middleware::from_fn(guard::stamp))
+}
+
+/// `/api/…` の引数を読む。受けるのは `/api/range` の `window`（`1h`・`24h`。無ければ `1h`）だけで、ほかの名・2 つ目の
+/// `window`・知らない窓は 400。
+fn window_of(raw: Option<&str>, range: bool) -> Result<metrics_core::Window, Response> {
+    let pairs = machine_metrics_view_core::query::parse(raw.unwrap_or_default());
+    let refuse = |key| {
+        Err(errors::reply(
+            StatusCode::BAD_REQUEST,
+            "ValidationException",
+            &key,
+        ))
+    };
+    if !range && !pairs.is_empty() {
+        return refuse(errors::Text::new("errors.noArguments"));
+    }
+    if pairs.iter().any(|(name, _)| name != "window") || pairs.len() > 1 {
+        return refuse(errors::Text::new("errors.window"));
+    }
+    match pairs.first() {
+        None => Ok(metrics_core::Window::Hour),
+        Some((_, value)) => match metrics_core::Window::parse(value) {
+            Some(window) => Ok(window),
+            None => refuse(errors::Text::new("errors.window")),
+        },
+    }
+}
+
+/// `/api/…` の答え（JSON。控えは server が持つので、ブラウザには控えさせない）。
+fn answer(body: &impl serde::Serialize) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "application/json"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        serde_json::to_string(body).unwrap_or_default(),
+    )
+        .into_response()
 }
 
 /// `GET /healthz`: machine-metrics-view 自身が生きているか。Prometheus には依らない。

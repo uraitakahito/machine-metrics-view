@@ -5,3 +5,4 @@
 ## 未公開
 
 - 骨: server（アクセス制御・`/healthz`・画面の file・`/licenses/`）と、WebGL2 で描く画面の枠（題と版）。
+- 読み: server が Prometheus に決めた問いだけを送り、今の値（`/api/now`）と 1 時間・24 時間の点の並び（`/api/range`）を返す（15 秒控える）。

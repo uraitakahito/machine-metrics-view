@@ -1,7 +1,7 @@
 {
   "name": "machine-metrics-view-e2e",
   "private": true,
-  "description": "machine-metrics-view の画面を、本物のブラウザで見る試験（Playwright）。binary には入らない。",
+  "description": "machine-metrics-view の画面を、Prometheus の代わり（stub.mjs）を相手に、本物のブラウザで見る試験（Playwright）。binary には入らない。",
   "type": "module",
   "packageManager": "pnpm@11.26.0",
   "engines": {
