@@ -3,9 +3,63 @@
 
 # 画面の頭
 version = 版 { $version }
+read-at = { $at } に読んだ値
 
-# 盤
-not-yet = 値の読みは、まだ作っていません。
+# 読み
+loading = 読み込み中
+reload = 読み直す
+server-unreachable = server に届きません
+server-returned = server が { $status } を返しました
+server-unreadable = server の答えを読めません
+no-value = 値がありません
+stale = 古い値（{ $seconds } 秒より長く読めていません）
+
+# 今の値の札
+card-cpu = CPU
+cpu-cores = 芯 { $cores } 本の平均
+card-load = load
+card-memory = メモリ
+memory-of = 全部で { $total }
+memory-swap = swap { $swap }
+card-pressure = memory pressure
+pressure-normal = ふつう
+pressure-warn = 注意
+pressure-critical = 危険
+card-temperature = 温度（最も高い sensor）
+card-network = 網
+network-values = 受け { $receive }・送り { $transmit }
+card-disk = disk
+disk-values = 読み { $read }・書き { $written }
+
+# 表
+containers = container（CPU の多い順）
+processes = process（CPU の多い順）
+column-name = 名
+column-cpu = CPU
+column-memory = メモリ
+
+# 線の図
+charts = 移り
+window-hour = 1 時間
+window-day = 24 時間
+chart-empty = この窓に値はありません
+chart-cpu = CPU（芯ごと）
+chart-load = load
+chart-memory = メモリ
+chart-network = 網
+chart-disk = disk
+chart-containers = container の CPU
+chart-container-memory = container のメモリ
+core = 芯 { $core }
+memory-active = active
+memory-wired = wired
+memory-compressed = compressed
+memory-total = 全部
+memory-swap-used = swap
+flow-receive = 受け
+flow-transmit = 送り
+flow-read = 読み
+flow-written = 書き
 
 # 並べる字の区切り
 list-separator = ・
