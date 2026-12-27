@@ -120,9 +120,16 @@ impl App {
         self.calm = calm;
     }
 
-    /// 光の盤が動いている（値の補いの途中か、memory pressure の脈）。描き直し続ける要がある。
-    pub fn moving(&self) -> bool {
-        self.motion.moving(self.millis, self.calm) || (!self.calm && self.level() >= 2.0)
+    /// 次に描き直すまでの間（ms）。値の補いの途中は 0（次のフレーム）、memory pressure の脈の間は
+    /// [`glow::PULSE_FRAME`]。動いていなければ無し（外が決めた間で描き直す）。
+    pub fn next_frame(&self) -> Option<u64> {
+        if self.motion.moving(self.millis, self.calm) {
+            Some(0)
+        } else if !self.calm && self.level() >= 2.0 {
+            Some(glow::PULSE_FRAME)
+        } else {
+            None
+        }
     }
 
     /// memory pressure（読めなければ 0）。

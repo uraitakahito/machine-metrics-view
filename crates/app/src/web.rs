@@ -3,7 +3,7 @@
 //! 画面（[`App`]）を canvas に出す。ここは薄い層:
 //! - ブラウザの言葉（`navigator.language`）と、開いた URL の path と引数（`location`）を渡す。戻る・進む（`popstate`）でも渡し直す。
 //! - 今の時刻（`Date.now()`）を描くたびに渡し、1 秒ごとに描き直す（画面が決めた長さごとに読み直すため）。光の盤が動いている
-//!   間（値の補い・memory pressure の脈）は、続けて描き直す。
+//!   間は、画面が決めた間で描き直す（値の補いは毎フレーム・memory pressure の脈は 15 fps ほど）。
 //! - 動きを減らす設定（`prefers-reduced-motion`。開いている間に替わっても）を渡す。
 //! - 画面の頼み（[`Effect`]）を行う: 同じ源の server の `/api/…` を読む（ehttp。ブラウザの fetch。CSP の `connect-src 'self'`）・
 //!   URL を替えて履歴に積む。
@@ -182,11 +182,11 @@ impl eframe::App for Shell {
         for effect in self.app.take_effects() {
             self.perform(effect, &ctx);
         }
-        if self.app.moving() {
-            ctx.request_repaint();
-        } else {
-            ctx.request_repaint_after(Duration::from_secs(1));
-        }
+        let after = self
+            .app
+            .next_frame()
+            .map_or(Duration::from_secs(1), Duration::from_millis);
+        ctx.request_repaint_after(after);
         let status = self.app.status();
         if self.written.as_ref() != Some(&status) {
             write(&status);

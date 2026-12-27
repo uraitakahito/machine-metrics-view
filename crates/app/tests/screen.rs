@@ -272,10 +272,11 @@ fn 光の盤は今の値を読めたら描き_物の数を状態に出す() {
 }
 
 #[test]
-fn memory_pressure_が注意より上なら動き続け_動きを減らす設定では止まる() {
+fn memory_pressure_が注意より上なら間を置いて描き直し_動きを減らす設定では止まる() {
     let mut app = opened("/", json(&now(&[])));
     app.tick(AT);
-    assert!(app.moving());
+    // 脈は毎フレームでなく、間を置く。
+    assert!(app.next_frame().is_some_and(|ms| ms > 0));
     app.set_calm(true);
-    assert!(!app.moving());
+    assert_eq!(app.next_frame(), None);
 }

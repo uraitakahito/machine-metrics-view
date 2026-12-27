@@ -9,7 +9,7 @@
 use std::collections::VecDeque;
 use std::f32::consts::TAU;
 
-use egui::{Color32, RichText, Sense, Ui, Vec2, vec2};
+use egui::{Color32, Rect, RichText, Sense, Ui, Vec2, vec2};
 use machine_metrics_view_core::metrics::{Now, Sample};
 use machine_metrics_view_core::section::Section;
 
@@ -41,6 +41,9 @@ pub const HEIGHT: f32 = 200.0;
 /// 値の移りを補う長さ（ms）。
 pub const TWEEN: i64 = 1_200;
 
+/// 脈の間の描き直しの間（ms）。脈は 1〜2 秒で 1 度なので、毎フレームは要らない（15 fps ほど）。
+pub const PULSE_FRAME: u64 = 66;
+
 /// 尾に重ねる長さ（秒）。
 const TAIL: i64 = 60;
 
@@ -71,18 +74,24 @@ pub struct Motion {
     since: i64,
     /// 1 分ぶんの芯の値（読めた時刻 s と、芯ごとの値）。古い順。
     tail: VecDeque<(i64, Vec<f32>)>,
-    /// 最後に受けた読みの時刻（s）。
+    /// 最後に受けた読みの時刻（s。`Now.at` は ms）。
     seen: Option<i64>,
 }
 
 impl Motion {
     /// 今の値を受ける（同じ読みなら何もしない）。`millis` は今の時刻、`calm` は動きを減らす設定。
+    /// CPU の節を読めなかった読みでは、前の値も捨てる（読めていない値を、読めたように光らせない）。
     pub fn read(&mut self, now: &Now, millis: i64, calm: bool) {
-        if self.seen == Some(now.at) {
+        let at = now.at.div_euclid(1000);
+        if self.seen == Some(at) {
             return;
         }
-        self.seen = Some(now.at);
+        self.seen = Some(at);
         let Section::Ready(cpu) = &now.cpu else {
+            *self = Self {
+                seen: Some(at),
+                ..Self::default()
+            };
             return;
         };
         let cores = cores(cpu);
@@ -93,8 +102,8 @@ impl Motion {
             cores.clone()
         };
         self.since = millis;
-        self.tail.push_back((now.at, cores.clone()));
-        while self.tail.front().is_some_and(|(at, _)| now.at - at > TAIL) {
+        self.tail.push_back((at, cores.clone()));
+        while self.tail.front().is_some_and(|(then, _)| at - then > TAIL) {
             self.tail.pop_front();
         }
         self.to = cores;
@@ -298,15 +307,50 @@ impl<'a> Scene<'a> {
 pub fn panel(ui: &mut Ui, now: &Now, cores: &[f32], motion: &Motion, pulse: f32) -> usize {
     heading(ui, t("glow"));
     ui.label(RichText::new(t("glow-note")).small().color(theme::MUTE));
+    if matches!(now.cpu, Section::Failed(_)) {
+        ui.label(RichText::new(t("glow-no-cpu")).small().color(theme::WARN));
+    }
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
     ui.painter().rect_filled(rect, 8.0, theme::BOX);
     let glows = Scene::new(rect.size(), now, cores, motion, pulse).glows();
     let count = glows.len();
+    let Some((seen, glows)) = fit(rect, ui.ctx().viewport_rect(), glows) else {
+        return count;
+    };
     #[cfg(target_arch = "wasm32")]
-    ui.painter().add(crate::gpu::callback(rect, glows));
+    ui.painter().add(crate::gpu::callback(seen, glows));
     #[cfg(not(target_arch = "wasm32"))]
-    drop(glows);
+    drop((seen, glows));
     count
+}
+
+/// 盤 `rect` のうち画面 `screen` に見えている所と、その所に合わせて写した光る物。見えていなければ無し。
+///
+/// GPU の描き手は、描く枠を画面の内に切り詰めた所を viewport にする。shader は描く枠の大きさで -1〜1 に写すので、
+/// 盤が画面の端にかかった時に盤の全部を渡すと、見えている帯に縮んで描かれる。だから、見えている所を枠にし、
+/// 位置をその所の左上から測り直す（半径・太さは替えない）。
+pub fn fit(rect: Rect, screen: Rect, glows: Vec<Glow>) -> Option<(Rect, Vec<Glow>)> {
+    let seen = rect.intersect(screen);
+    if !seen.is_positive() {
+        return None;
+    }
+    let shift = seen.min - rect.min;
+    let glows = glows
+        .into_iter()
+        .map(|mut glow| {
+            glow.a[0] -= shift.x;
+            glow.a[1] -= shift.y;
+            // 線は、両端とも位置。
+            if glow.b[1] == LINE {
+                glow.a[2] -= shift.x;
+                glow.a[3] -= shift.y;
+            }
+            glow.b[2] = seen.width();
+            glow.b[3] = seen.height();
+            glow
+        })
+        .collect();
+    Some((seen, glows))
 }
 
 /// 使用率の色（低いと青緑、7 割から黄、9 割から赤）。
@@ -355,6 +399,7 @@ mod tests {
         )
     }
 
+    /// `at` 秒の読み（`Now.at` は本物と同じく ms で持つ）。
     fn now(at: i64, cores: &[f64]) -> Now {
         let failed = || Section::Failed(Text::new("upstream-slow"));
         let names: Vec<String> = (0..cores.len()).map(|i| i.to_string()).collect();
@@ -364,7 +409,7 @@ mod tests {
             .zip(cores.iter().copied())
             .collect();
         Now {
-            at,
+            at: at * 1000,
             cpu: samples(&cpu),
             load: failed(),
             memory: failed(),
@@ -401,6 +446,42 @@ mod tests {
             assert_eq!(glows.iter().filter(|g| g.b[1] == DOT).count(), 2);
             assert_eq!(glows.iter().filter(|g| g.b[1] == GROUND).count(), 1);
         }
+    }
+
+    #[test]
+    fn cpu_を読めない読みの後は_前の値を描かない() {
+        let mut motion = Motion::default();
+        motion.read(&now(0, &[0.9, 0.9]), 0, true);
+        let mut failed = now(16, &[]);
+        failed.cpu = Section::Failed(Text::new("upstream-slow"));
+        motion.read(&failed, 16_000, true);
+        let cores = motion.cores(16_000, true);
+        assert!(cores.is_empty());
+        let lines = scene(&cores, &motion, &failed)
+            .iter()
+            .filter(|g| g.b[1] == LINE)
+            .count();
+        assert_eq!(lines, 0);
+    }
+
+    #[test]
+    fn 盤が画面の上の端にかかれば_見えている所に写し直す() {
+        let glow = |kind| Glow {
+            a: [100.0, 50.0, 200.0, 150.0],
+            b: [2.0, kind, 1000.0, 200.0],
+            color: [1.0; 4],
+        };
+        let rect = Rect::from_min_size(egui::pos2(0.0, -80.0), vec2(1000.0, 200.0));
+        let screen = Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(1280.0, 800.0));
+        let (seen, glows) = fit(rect, screen, vec![glow(LINE), glow(DOT)]).expect("見えている");
+        assert_eq!(seen.height(), 120.0);
+        // 線は両端を、点は中心だけを動かす（半径は替えない）。
+        assert_eq!(glows[0].a, [100.0, -30.0, 200.0, 70.0]);
+        assert_eq!(glows[1].a, [100.0, -30.0, 200.0, 150.0]);
+        assert_eq!(glows[0].b[2..], [1000.0, 120.0]);
+        // 画面の外なら描かない。
+        let below = rect.translate(vec2(0.0, 2000.0));
+        assert!(fit(below, screen, vec![glow(LINE)]).is_none());
     }
 
     #[test]
