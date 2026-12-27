@@ -4,6 +4,9 @@ import { expect, type Page } from '@playwright/test';
 /** 試験する machine-metrics-view（baseURL と同じ）。 */
 export const SERVER = `http://127.0.0.1:${process.env.MACHINE_METRICS_VIEW_E2E_PORT}`;
 
+/** Prometheus の代わり（e2e/stub.mjs）。 */
+export const STUB = `http://127.0.0.1:${process.env.MACHINE_METRICS_VIEW_E2E_STUB_PORT}`;
+
 /** console の誤り・script の例外・CSP の違反を集める。警告は数えない。 */
 export function collectProblems(page: Page): string[] {
   const problems: string[] = [];

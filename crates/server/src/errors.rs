@@ -41,6 +41,8 @@ fn ja(key: &'static str) -> &'static str {
         "errors.tooSlow.ms" => "時間がかかりすぎた（{{n}} ms）。少し待ってから送り直す",
         "errors.tooLarge" => "本文は {{n}} MiB まで",
         "errors.unreadableBody" => "本文を読めない",
+        "errors.window" => "引数は window（1h か 24h）を 1 つだけ受ける",
+        "errors.noArguments" => "引数を受けない",
         _ => key,
     }
 }

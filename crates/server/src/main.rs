@@ -55,7 +55,10 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         listener.local_addr()?,
         prometheus.as_deref().unwrap_or("-"),
     );
-    let app = machine_metrics_view::app();
+    let app = machine_metrics_view::app_with(machine_metrics_view::Config {
+        prometheus,
+        ..machine_metrics_view::Config::default()
+    });
     axum::serve(listener, app)
         .with_graceful_shutdown(async move {
             let name = tokio::select! {

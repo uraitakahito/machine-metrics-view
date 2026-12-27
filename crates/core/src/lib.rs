@@ -4,8 +4,10 @@
 //!
 //! - [`section`]・[`text`]・[`problem`]: 節ごとの成否・画面に出す字（訳の鍵と値）・誤りの答えの本文。
 //! - [`clock`]・[`query`]: 時刻・URL の引数。
+//! - [`metrics`] は、画面が読む値の答えの型（`/api/now`・`/api/range`）と窓。
 
 pub mod clock;
+pub mod metrics;
 pub mod problem;
 pub mod query;
 pub mod section;
