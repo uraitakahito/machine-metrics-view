@@ -1,42 +1,159 @@
 //! 画面の全部の状態と、描く所。
 //!
-//! HTTP・URL・ブラウザには触れない。今は骨で、上の帯に名と版を、盤の所に、値の読みがまだ無いことを出す。
-use egui::{CentralPanel, Panel, RichText, Ui};
-use machine_metrics_view_core::{NAME, VERSION};
+//! HTTP・URL・ブラウザ・時計には触れない。頼みたいことは [`Effect`] で出し、外（ブラウザの入口 `web.rs` か、試験）が行う。
+//! 今の時刻も外から [`App::tick`] で渡す。開いた時と、その後 [`REFRESH`] ごとに `GET /api/now` と `GET /api/range` を読み直す
+//! （server は答えを 15 秒控えるので、それより少し長くして、控えの切れる境で前と同じ答えを受けないようにする）。窓は URL の引数 `window`（`1h`・`24h`。無ければ `1h`）で
+//! 決め、窓の札を押すと引数を替えて履歴に積む。
+use egui::{CentralPanel, Panel, RichText, ScrollArea, Ui};
+use machine_metrics_view_core::metrics::{Now, Range, Window};
+use machine_metrics_view_core::query;
+use machine_metrics_view_core::{NAME, VERSION, clock};
 
-use crate::i18n::{self, Lang, t, t_with};
+use crate::dashboard;
+use crate::i18n::{self, Lang, t_with};
+use crate::parts::remote;
+use crate::remote::{Failure, Fetch, Remote};
 use crate::theme;
 
-/// 画面の今の状態（`document.body` の `data-` の欄に書く。ブラウザの試験が読む）。
+/// 読み直す長さ（ms）。server の控え（15 秒）より 1 秒長い。
+pub const REFRESH: i64 = 16_000;
+
+/// 画面の外に頼むこと。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Effect {
+    /// server から読む。答えは [`App::answered`] に渡す。
+    Fetch(Fetch),
+    /// 今の URL をこの path と引数に替え、履歴に 1 つ積む。
+    Push(String),
+}
+
+/// 画面の今の状態（ブラウザでは `document.body` の `data-` の欄に書く。ブラウザの試験が読む）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Status {
     /// `ready`（描けた）。
     pub state: &'static str,
     /// 今の言葉（`ja`・`en`）。
     pub lang: &'static str,
+    /// 窓（`1h`・`24h`）。
+    pub window: &'static str,
+    /// `/api/now` の読み（`loading`・`ready`・`failed`）。
+    pub now: &'static str,
+    /// `/api/range` の読み（同じ）。
+    pub range: &'static str,
+    /// 古い job の部（`container,process` のように `,` でつなぐ。無ければ空）。
+    pub stale: String,
 }
 
-/// 画面。
-#[derive(Debug)]
+/// 画面の全部。
 pub struct App {
     lang: Lang,
+    window: Window,
+    now: Remote<Now>,
+    range: Remote<Range>,
+    effects: Vec<Effect>,
+    /// 次の読みの頼みの番号。
+    next_id: u64,
+    /// 最後に読み直した時刻（ms）。まだ時刻を渡されていなければ無し。
+    read_at: Option<i64>,
 }
 
 impl App {
-    /// 言葉を決めて作る。
-    pub fn new(lang: Lang) -> Self {
-        Self { lang }
+    /// 言語 `lang` で、URL の path と引数 `location`（`/?window=24h`）の画面を開く。
+    pub fn new(lang: Lang, location: &str) -> Self {
+        let mut app = Self {
+            lang,
+            window: Window::Hour,
+            now: Remote::default(),
+            range: Remote::default(),
+            effects: Vec::new(),
+            next_id: 0,
+            read_at: None,
+        };
+        app.window = window_of(location);
+        app.reload();
+        app
     }
 
-    /// 今の状態。
+    /// 頼みたいことを取り出す。
+    pub fn take_effects(&mut self) -> Vec<Effect> {
+        std::mem::take(&mut self.effects)
+    }
+
+    /// 読みの答えを受ける。
+    pub fn answered(&mut self, id: u64, answer: Result<Vec<u8>, Failure>) {
+        if !self.now.answered(id, &answer) {
+            self.range.answered(id, &answer);
+        }
+    }
+
+    /// 今の時刻（ms）を渡す。前の読み直しから [`REFRESH`] が過ぎていれば、読み直す。
+    pub fn tick(&mut self, millis: i64) {
+        match self.read_at {
+            None => self.read_at = Some(millis),
+            Some(at) if millis - at >= REFRESH => {
+                self.read_at = Some(millis);
+                self.reload();
+            }
+            Some(_) => {}
+        }
+    }
+
+    /// URL が替わった（ブラウザの戻ると進む）。
+    pub fn moved(&mut self, location: &str) {
+        let window = window_of(location);
+        if window != self.window {
+            self.window = window;
+            self.read_range();
+        }
+    }
+
+    /// みな読み直す。
+    pub fn reload(&mut self) {
+        let id = self.id();
+        self.effects
+            .push(Effect::Fetch(self.now.fetch(id, "/api/now")));
+        self.read_range();
+    }
+
+    fn read_range(&mut self) {
+        let id = self.id();
+        let url = format!("/api/range?window={}", self.window.as_str());
+        self.effects.push(Effect::Fetch(self.range.fetch(id, &url)));
+    }
+
+    fn id(&mut self) -> u64 {
+        self.next_id += 1;
+        self.next_id
+    }
+
+    /// 窓を替える（引数を替えて履歴に積み、点の並びを読む）。
+    fn choose(&mut self, window: Window) {
+        self.window = window;
+        let url = match window {
+            Window::Hour => "/".to_owned(),
+            Window::Day => format!("/?window={}", window.as_str()),
+        };
+        self.effects.push(Effect::Push(url));
+        self.read_range();
+    }
+
+    /// 画面の今の状態。
     pub fn status(&self) -> Status {
         Status {
             state: "ready",
             lang: self.lang.id(),
+            window: self.window.as_str(),
+            now: self.now.state(),
+            range: self.range.state(),
+            stale: self
+                .now
+                .data()
+                .map(|now| dashboard::stale(now).join(","))
+                .unwrap_or_default(),
         }
     }
 
-    /// 描く。
+    /// 描く: 上の帯に名と版と読んだ時刻、その下に今の値・窓の札・線の図。
     pub fn ui(&mut self, ui: &mut Ui) {
         i18n::set(self.lang);
         Panel::top("bar").show(ui, |ui| {
@@ -44,10 +161,88 @@ impl App {
                 ui.label(RichText::new(NAME).size(17.0));
                 let version = t_with("version", [("version", VERSION.into())]);
                 ui.label(RichText::new(version).small().color(theme::MUTE));
+                if let Some(now) = self.now.data() {
+                    let at = t_with("read-at", [("at", clock::local(now.at).into())]);
+                    ui.label(RichText::new(at).small().color(theme::MUTE));
+                }
             });
         });
+        let mut reload = false;
+        let mut picked = None;
         CentralPanel::default().show(ui, |ui| {
-            ui.label(RichText::new(t("not-yet")).color(theme::MUTE));
+            ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                reload |= remote(ui, &self.now, dashboard::now);
+                ui.add_space(16.0);
+                picked = dashboard::windows(ui, self.window);
+                reload |= remote(ui, &self.range, dashboard::range);
+            });
         });
+        if reload {
+            self.reload();
+        }
+        if let Some(window) = picked {
+            self.choose(window);
+        }
+    }
+}
+
+/// URL の引数 `window` の窓（無い・知らない字なら 1 時間）。
+fn window_of(location: &str) -> Window {
+    let search = location.find('?').map_or("", |at| &location[at..]);
+    query::one(&query::parse(search), "window")
+        .and_then(Window::parse)
+        .unwrap_or(Window::Hour)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn urls(effects: &[Effect]) -> Vec<String> {
+        effects
+            .iter()
+            .map(|effect| match effect {
+                Effect::Fetch(fetch) => fetch.url.clone(),
+                Effect::Push(url) => format!("push {url}"),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn 開くと読み_決めた長さごとに読み直す() {
+        let mut app = App::new(Lang::Ja, "/?window=24h");
+        assert_eq!(
+            urls(&app.take_effects()),
+            ["/api/now", "/api/range?window=24h"]
+        );
+        app.tick(1_000);
+        app.tick(1_000 + REFRESH - 1);
+        assert!(app.take_effects().is_empty());
+        app.tick(1_000 + REFRESH);
+        assert_eq!(app.take_effects().len(), 2);
+    }
+
+    #[test]
+    fn 知らない窓は_1_時間() {
+        assert_eq!(window_of("/?window=7d"), Window::Hour);
+        assert_eq!(window_of("/"), Window::Hour);
+        assert_eq!(window_of("?window=24h"), Window::Day);
+    }
+
+    #[test]
+    fn 窓を替えると履歴に積み_点の並びだけを読む() {
+        let mut app = App::new(Lang::Ja, "/");
+        app.take_effects();
+        app.choose(Window::Day);
+        assert_eq!(
+            urls(&app.take_effects()),
+            ["push /?window=24h", "/api/range?window=24h"]
+        );
+        app.choose(Window::Hour);
+        assert_eq!(urls(&app.take_effects())[0], "push /");
+        // 戻ると、URL の窓を読む。
+        app.moved("/?window=24h");
+        assert_eq!(app.status().window, "24h");
+        assert_eq!(urls(&app.take_effects()), ["/api/range?window=24h"]);
     }
 }

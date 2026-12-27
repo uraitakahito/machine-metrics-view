@@ -16,14 +16,24 @@ pub const MUTE: Color32 = Color32::from_rgb(138, 148, 166);
 /// 押せる字。青は、押すと何かが起きる物だけに使う。
 pub const ACCENT: Color32 = Color32::from_rgb(86, 168, 255);
 
-/// 聞けなかった訳・増えた額。
+/// 聞けなかった訳・危ない値。
 pub const BAD: Color32 = Color32::from_rgb(242, 140, 134);
-/// 減った額。
+/// ふつうの値。
 pub const GOOD: Color32 = Color32::from_rgb(110, 207, 160);
-/// 気を付ける物（長い入力の割増の境）。
+/// 気を付ける値・古い値。
 pub const WARN: Color32 = Color32::from_rgb(236, 196, 92);
 /// 盤の中の節の地（上の帯より暗く、地より明るい）。
 pub const BOX: Color32 = Color32::from_rgb(17, 20, 27);
+
+/// 線の図の系列の色（順に使い、尽きたら初めに戻る）。どれも盤の中の節の地の上で、図の線の線（3:1）を越える。
+pub const SERIES: [Color32; 6] = [
+    Color32::from_rgb(86, 200, 232),
+    Color32::from_rgb(236, 196, 92),
+    Color32::from_rgb(110, 207, 160),
+    Color32::from_rgb(240, 140, 190),
+    Color32::from_rgb(170, 150, 250),
+    Color32::from_rgb(245, 160, 90),
+];
 
 /// 見た目を決める（起こす時に 1 度）。
 pub fn apply(ctx: &Context) {
@@ -85,6 +95,15 @@ mod tests {
                 let ratio = contrast(ink, ground);
                 assert!(ratio >= 4.5, "{name} と {ground:?}: {ratio:.2}");
             }
+        }
+    }
+
+    #[test]
+    fn 系列の色は_節の地の上で見分けられる() {
+        // WCAG の、字でない物（図の線）の線。
+        for (i, color) in SERIES.iter().enumerate() {
+            let ratio = contrast(*color, BOX);
+            assert!(ratio >= 3.0, "{i}: {ratio:.2}");
         }
     }
 }

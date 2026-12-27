@@ -1,5 +1,6 @@
 # machine-metrics-view の画面（egui）。WebAssembly にして、server（crates/server）が配る。
-# 画面の状態と描く所（src/app.rs）・色（src/theme.rs。暗い地だけ）・字の言葉（src/i18n.rs と locales/）。
+# 画面の状態と頼み（src/app.rs）・計器盤（src/dashboard.rs。線の図は src/chart.rs、小さい部品は src/parts.rs、値の字は
+# src/format.rs）・server から読む物（src/remote.rs）・色（src/theme.rs。暗い地だけ）・字の言葉（src/i18n.rs と locales/）。
 # ブラウザの入口（src/web.rs）は wasm の時だけ。
 # native でも build・test できる（試験は egui_kittest で、部品を名で引いて見る）。ブラウザに出すのは wasm の時だけ。
 [package]
@@ -17,10 +18,13 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # 画面の部品。default_fonts は、英数字の font（日本語の字は、web ではブラウザが描いて補う。font を埋め込まない）。
 egui = { version = "0.38.1", default-features = false, features = ["default_fonts"] }
-# 画面の名と版（芯の NAME・VERSION）と、server が答えに書く訳（芯の Text）。
+# 画面の名と版（芯の NAME・VERSION）と、答えの型（芯の metrics）・server が答えに書く訳（芯の Text）・時刻と URL の引数。
 machine-metrics-view-core = { path = "../core" }
 # 画面の字の言葉（日本語と英語。locales/*/main.ftl を埋め込む）。
 fluent-bundle = "0.16"
+# 答え（芯の型）を JSON から読む。
+serde = "1"
+serde_json = "1"
 
 # ブラウザに出す時だけ要る物。native の依存に、窓の crate（winit。Linux では x11 か wayland の feature が要る）を引き込まない。
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -30,14 +34,17 @@ eframe = { version = "0.38.1", default-features = false, features = ["wgpu_no_de
 # eframe が描く wgpu の features。webgl は WebGL2 で描く所、fragile-send-sync-non-atomic-wasm は eframe の既定（egui-wgpu の
 # default）と同じ物。webgpu は入れない。
 wgpu = { version = "30", default-features = false, features = ["webgl", "fragile-send-sync-non-atomic-wasm"] }
+# 同じ源の server の `/api/…` を読む（ブラウザの fetch。CSP の connect-src 'self'）。
+ehttp = { version = "0.8", default-features = false }
 # 誤りを、ブラウザの console に出す。
 log = "0.4"
 # wasm の入口（JavaScript から呼ぶ `WebHandle`）。
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 # 画面を描く canvas と、`document.body` の `data-` の欄・ブラウザの言葉（`navigator.language`）・
-# 起こした時に canvas へ置く focus（`HtmlElement.focus`）。
-web-sys = { version = "0.3", features = ["HtmlCanvasElement", "Window", "Document", "HtmlElement", "DomStringMap", "Navigator"] }
+# 起こした時に canvas へ置く focus（`HtmlElement.focus`）・URL の path と引数（`location`）と、履歴に積む（History）・
+# 戻る・進む（`popstate`）を聞く（EventTarget）。今の時刻は web-sys が出す js-sys の `Date.now()`。
+web-sys = { version = "0.3", features = ["HtmlCanvasElement", "Window", "Document", "HtmlElement", "DomStringMap", "Navigator", "Location", "History", "EventTarget"] }
 
 [dev-dependencies]
 # 訳の file を読んで、鍵と変数の名を拾う（tests/locales.rs。fluent-bundle が使う物と同じ版）。

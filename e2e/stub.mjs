@@ -4,6 +4,7 @@
 //   GET /api/v1/query?query=                           今の値（resultType は vector）
 //   GET /api/v1/query_range?query=&start=&end=&step=   点の並び（resultType は matrix）
 // 値は時刻（秒）から決まる作り物で、同じ時刻なら、いつ聞いても同じ。芯は 8 つ、container は 14 個、process は 12 個（名はみな作り物）。
+// job の最後に読めた時刻は、container と pressure は 10 秒前、process だけは 10 分前（画面の「古い値」を見るため）。
 //   STUB_LISTEN  待ち受ける所（既定は 127.0.0.1:0。取れた port を、起きた行 `listen=127.0.0.1:<port>` に出す）
 import { createServer } from 'node:http';
 
@@ -43,7 +44,7 @@ const ANSWERS = [
   [/^topk\(10, rate\(machine_metrics_process_cpu_seconds_total\[\]\)\)$/, () =>
     top(many('name', PROCESSES, (t, i) => 0.05 + 0.6 * wave(t, 20 + i) / (i + 1)), 10)],
   [/^machine_metrics_job_last_success_timestamp_seconds$/, () =>
-    many('part', ['container', 'pressure', 'process'], (t) => t - 10)],
+    many('part', ['container', 'pressure', 'process'], (t, i) => t - (i === 2 ? 600 : 10))],
 ];
 
 function containerCpu() {
