@@ -1,4 +1,5 @@
-# 本の「はじめに」の図。どこで動くか・口・読む向き（矢印は、聞く側から聞かれる側へ）。
+# 本の「はじめに」の図。どこで動くか・口・読み書きの向き（矢印は、動く側から相手へ。画面と server は聞き、
+# agent は node_exporter から引いて Prometheus へ送り、job は node_exporter が読む file に書く）。
 # 青（新）は machine-metrics-view の部品、灰（今）は machine-metrics の部品。
 種類: 置き場所
 題: machine-metrics-view の作り
