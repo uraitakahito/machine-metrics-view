@@ -2,7 +2,7 @@
 //!
 //! 値はパネル・図ごとの節（[`Section`]）に分ける。Prometheus に聞けなかった節だけが訳を持ち、ほかの節は出せる。
 //! 節の中は、名の付いた値（[`Sample`]）か、名の付いた点の並び（[`Series`]）。名は、節ごとに決まった語
-//! （メモリの `active` など）か、Prometheus の label の値（芯の番号・container の名・process の名・job の部分）。
+//! （メモリの `active` など）か、Prometheus の label の値（コアの番号・container の名・process の名・job の部分）。
 use serde::{Deserialize, Serialize};
 
 use crate::section::Section;
@@ -78,7 +78,7 @@ pub struct Series {
 pub struct Now {
     /// server が読んだ時刻（ms）。
     pub at: i64,
-    /// 芯ごとの使用率（0〜1）。名は芯の番号で、番号の順。
+    /// コアごとの使用率（0〜1）。名はコアの番号で、番号の順。
     pub cpu: Section<Vec<Sample>>,
     /// load。名は `1m`・`5m`・`15m`。
     pub load: Section<Vec<Sample>>,

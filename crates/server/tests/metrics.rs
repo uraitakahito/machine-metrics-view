@@ -177,7 +177,7 @@ fn only_table(
 async fn 今の値を節ごとに読み_container_は上位の組だけ() {
     let fake = prometheus().await;
     let now: Now = read(&app_with(config(&fake.url())), "/api/now").await;
-    // 芯は番号の順。
+    // コアは番号の順。
     assert_eq!(names(&now.cpu), ["0", "1", "2", "10"]);
     assert_eq!(names(&now.load), ["1m", "5m", "15m"]);
     assert_eq!(

@@ -17,7 +17,7 @@ server は、machine-metrics の Prometheus（`MACHINE_METRICS_VIEW_PROMETHEUS_U
 
 | 節 | 中身 | 名 | 問い（`/api/now` と 1h の窓。24h の窓は `[1m]` を `[5m]` にした物） |
 |---|---|---|---|
-| `cpu` | 芯ごとの使用率（0〜1） | 芯の番号（番号の順） | `1 - avg by (cpu) (rate(node_cpu_seconds_total{mode="idle"}[1m]))` |
+| `cpu` | コアごとの使用率（0〜1） | コアの番号（番号の順） | `1 - avg by (cpu) (rate(node_cpu_seconds_total{mode="idle"}[1m]))` |
 | `load` | load | `1m`・`5m`・`15m` | `node_load1`・`node_load5`・`node_load15` |
 | `memory` | メモリ（byte。purgeable は足さない） | `active`・`wired`・`compressed`・`total`・`swapUsed` | `node_memory_active_bytes` など |
 | `pressure` | memory pressure（1・2・4。窓の中の最大） | `level` | `max_over_time(machine_metrics_memory_pressure_level[1m])` |

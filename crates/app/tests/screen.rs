@@ -121,7 +121,7 @@ fn パネルに今の値を出す() {
     let harness = harness(opened("/", json(&now(&[]))));
     for label in [
         "50%",
-        "芯 4 本の平均",
+        "4 コアの平均",
         "1.25",
         "1m 1.25 / 5m 1.00 / 15m 0.75",
         "7.0 GiB",
@@ -182,7 +182,7 @@ fn 表は_container_の_cpu_とメモリと_process_の_cpu() {
 #[test]
 fn 線の図は節ごとに出し_聞けなかった節は訳を出す() {
     let harness = harness(opened("/", json(&now(&[]))));
-    for label in ["CPU（芯ごと）", "芯 0", "芯 1", "受け", "書き"] {
+    for label in ["CPU（コアごと）", "コア 0", "コア 1", "受け", "書き"] {
         harness.get_by_label(label);
     }
     harness.get_by_label("時間内に答えがありません");
@@ -263,7 +263,7 @@ fn 状態は窓と読みと古さ() {
 fn 光のグラフィックは今の値を読めたら描き_物の数を状態に出す() {
     let lit = harness(opened("/", json(&now(&[]))));
     lit.get_by_label("光のグラフィック");
-    // 地 1・柱 4（芯 4 つ）・尾 4（1 回ぶん）・環 1・粒 2。
+    // 地 1・柱 4（コア 4 つ）・尾 4（1 回ぶん）・環 1・粒 2。
     assert_eq!(lit.state().status().glow, 12);
     // 今の値を読めていなければ、描かない。
     let waiting = harness(App::new(Lang::Ja, "/"));

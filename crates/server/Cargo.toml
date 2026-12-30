@@ -26,7 +26,7 @@ http-body-util = "0.1"
 # Prometheus に聞く HTTP/1.1 の client（TLS は持たない。聞く先は http:// だけ）。
 hyper = { version = "1", default-features = false, features = ["client", "http1"] }
 hyper-util = { version = "0.1", default-features = false, features = ["client-legacy", "http1", "tokio"] }
-# /api/… の答え（芯の型）を JSON に書く。
+# /api/… の答え（共用の crate の型）を JSON に書く。
 serde = "1"
 # 配る file の ETag（中身の SHA-256 の頭）。
 sha2 = "0.11"

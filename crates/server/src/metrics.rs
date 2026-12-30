@@ -101,7 +101,7 @@ const fn now_only(name: Name, promql: &'static str) -> Ask {
 
 use Name::{Fixed, Label};
 
-/// 芯ごとの使用率。
+/// コアごとの使用率。
 pub const CPU: &[Ask] = &[rated(
     Label("cpu"),
     r#"1 - avg by (cpu) (rate(node_cpu_seconds_total{mode="idle"}[1m]))"#,
