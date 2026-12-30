@@ -3,7 +3,7 @@
 //! HTTP・URL・ブラウザ・時計には触れない。頼みたいことは [`Effect`] で出し、外（ブラウザの入口 `web.rs` か、試験）が行う。
 //! 今の時刻も外から [`App::tick`] で渡す。開いた時と、その後 [`REFRESH`] ごとに `GET /api/now` と `GET /api/range` を読み直す
 //! （server は答えを 15 秒控えるので、それより少し長くして、控えの切れる境で前と同じ答えを受けないようにする）。窓は URL の引数 `window`（`1h`・`24h`。無ければ `1h`）で
-//! 決め、窓の札を押すと引数を替えて履歴に積む。
+//! 決め、期間の切り替えボタンを押すと引数を替えて履歴に積む。
 use egui::{CentralPanel, Panel, RichText, ScrollArea, Ui};
 use machine_metrics_view_core::metrics::{Now, Range, Window};
 use machine_metrics_view_core::query;
@@ -199,7 +199,7 @@ impl App {
         }
     }
 
-    /// 描く: 上の帯に名と版と読んだ時刻、その下に光の盤・今の値・窓の札・線の図。
+    /// 描く: 上の帯に名と版と読んだ時刻、その下に光の盤・今の値・期間の切り替えボタン・線の図。
     pub fn ui(&mut self, ui: &mut Ui) {
         i18n::set(self.lang);
         Panel::top("bar").show(ui, |ui| {

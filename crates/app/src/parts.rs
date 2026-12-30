@@ -1,4 +1,4 @@
-//! 画面の小さい部品: 読んだ物の出し方・節の枠・見出しと注・選ぶ札・聞けなかった節の訳。
+//! 画面の小さい部品: 読んだ物の出し方・節の枠・見出しと注・選ぶボタン・聞けなかった節の訳。
 use egui::{CornerRadius, Frame, Label, Margin, Response, RichText, Stroke, Ui};
 use machine_metrics_view_core::text::Text;
 use serde::de::DeserializeOwned;
@@ -51,7 +51,7 @@ pub fn note(ui: &mut Ui, text: String) -> Response {
     ui.add(Label::new(text).wrap())
 }
 
-/// 選ぶ札（丸い枠の字。選んでいれば明るい枠）。押したら `true`。
+/// 選ぶボタン（丸い枠の字。選んでいれば明るい枠）。押したら `true`。
 pub fn chip(ui: &mut Ui, label: String, selected: bool) -> bool {
     let button = egui::Button::selectable(selected, label)
         .corner_radius(CornerRadius::same(12))

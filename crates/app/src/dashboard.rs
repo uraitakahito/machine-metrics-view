@@ -1,4 +1,4 @@
-//! 2D の計器盤: 今の値の札（CPU・load・メモリ・memory pressure・温度・網・disk）と、container と process の表（[`now`]）、
+//! 2D の計器盤: 今の値のパネル（CPU・load・メモリ・memory pressure・温度・網・disk）と、container と process の表（[`now`]）、
 //! 窓（1 時間・24 時間）の線の図（[`range`]）。
 //!
 //! 値を集める job（`container`・`pressure`・`process` の部）の最後に読めた時刻が、server の読んだ時刻より [`STALE`] 秒
@@ -19,10 +19,10 @@ pub const STALE: i64 = 90;
 /// 古さを持つ job の部（名の順）。
 pub const PARTS: [&str; 3] = ["container", "pressure", "process"];
 
-/// 札の幅。
+/// パネルの幅。
 const CARD: f32 = 176.0;
 
-/// 札の中の高さ（題・大きな字・注 2 行が入る）。
+/// パネルの中の高さ（題・大きな字・注 2 行が入る）。
 const CARD_HEIGHT: f32 = 92.0;
 
 /// 古い部（[`PARTS`] の順）。最後に読めた時刻が無い部も古い。古さの節が読めなければ空（古さを言えない）。
@@ -55,7 +55,7 @@ fn stale_mark(ui: &mut Ui) {
     ui.label(RichText::new(text).small().color(theme::WARN));
 }
 
-/// 札 1 つ: 題・節が読めれば `body`、読めなければ訳・古ければ印。
+/// パネル 1 つ: 題・節が読めれば `body`、読めなければ訳・古ければ印。
 fn card(
     ui: &mut Ui,
     title: String,
@@ -67,7 +67,7 @@ fn card(
         ui.set_width(CARD);
         boxed(ui, |ui| {
             ui.set_width(CARD - 28.0);
-            // 中の行の数が札ごとに違っても、並びの高さを揃える。
+            // 中の行の数がパネルごとに違っても、並びの高さを揃える。
             ui.set_min_height(CARD_HEIGHT);
             heading(ui, title);
             match section {
@@ -81,7 +81,7 @@ fn card(
     });
 }
 
-/// 節は読めたが、札の値が無い（Prometheus が空の答えを返した）。0 と取り違えないよう、値が無いと出す。
+/// 節は読めたが、パネルの値が無い（Prometheus が空の答えを返した）。0 と取り違えないよう、値が無いと出す。
 fn missing(ui: &mut Ui) {
     note(ui, t("no-value"));
 }
@@ -96,12 +96,12 @@ fn pair(samples: &[Sample], a: &str, b: &str) -> Option<(f64, String, String)> {
     Some((a.unwrap_or(0.0) + b.unwrap_or(0.0), text(a), text(b)))
 }
 
-/// 札の大きな字。
+/// パネルの大きな字。
 fn big(ui: &mut Ui, text: String) {
     ui.label(RichText::new(text).size(22.0).strong());
 }
 
-/// 今の値: 札の並びと、container と process の表。
+/// 今の値: パネルの並びと、container と process の表。
 pub fn now(ui: &mut Ui, now: &Now) {
     let old = stale(now);
     ui.horizontal_wrapped(|ui| {
@@ -265,7 +265,7 @@ fn table(ui: &mut Ui, id: &str, cpu: &[Sample], memory: Option<&[Sample]>) {
     });
 }
 
-/// 窓の札（1 時間・24 時間）。押した窓を返す。
+/// 期間の切り替えボタン（1 時間・24 時間）。押した窓を返す。
 pub fn windows(ui: &mut Ui, chosen: Window) -> Option<Window> {
     let mut picked = None;
     ui.horizontal(|ui| {

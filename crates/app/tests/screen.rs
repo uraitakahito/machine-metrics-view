@@ -117,7 +117,7 @@ fn 上の帯に名と版と読んだ時刻を出す() {
 }
 
 #[test]
-fn 札に今の値を出す() {
+fn パネルに今の値を出す() {
     let harness = harness(opened("/", json(&now(&[]))));
     for label in [
         "50%",
@@ -139,7 +139,7 @@ fn 札に今の値を出す() {
 }
 
 #[test]
-fn 節が読めても値が無い札は_0_でなく値が無いと出す() {
+fn 節が読めても値が無いパネルは_0_でなく値が無いと出す() {
     let mut empty = now(&[]);
     for section in [
         &mut empty.cpu,
@@ -164,7 +164,7 @@ fn 節が読めても値が無い札は_0_でなく値が無いと出す() {
 #[test]
 fn 表は_container_の_cpu_とメモリと_process_の_cpu() {
     let harness = harness(opened("/", json(&now(&[]))));
-    // container の名は、表と、container の CPU の図の名の札の 2 か所に出る。
+    // container の名は、表と、container の CPU の図の凡例の 2 か所に出る。
     assert_eq!(harness.query_all_by_label("sample-01.box").count(), 2);
     for label in [
         "40%",
@@ -215,7 +215,7 @@ fn 読めなければ訳と読み直すを出し_押すと読み直す() {
 }
 
 #[test]
-fn 窓の札を押すと_24_時間の点を読む() {
+fn 期間の切り替えボタンを押すと_24_時間の点を読む() {
     let mut harness = harness(opened("/", json(&now(&[]))));
     harness.get_by_label("24 時間").click();
     harness.run();
