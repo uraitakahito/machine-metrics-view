@@ -103,11 +103,11 @@ MACHINE_METRICS_VIEW_LISTEN=127.0.0.1:18910 cargo run --bin machine-metrics-view
 
 ```sh
 curl -s http://127.0.0.1:18910/healthz
-# {"now":"…","status":"ok","version":"0.1.0","web":"built"}
+# {"now":"…","status":"ok","version":"0.1.1","web":"built"}
 ```
 
 起きた時の記録の行には、版・待ち受ける所・聞く先が出ます。
 
 ```text
-machine-metrics-view 0.1.0 listen=127.0.0.1:18910 prometheus=-
+machine-metrics-view 0.1.1 listen=127.0.0.1:18910 prometheus=-
 ```
