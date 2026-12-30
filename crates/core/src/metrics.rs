@@ -1,6 +1,6 @@
 //! 画面が読む値の答えの型（`GET /api/now`・`GET /api/range`）。server が組み、画面が読む。
 //!
-//! 値は札・図ごとの節（[`Section`]）に分ける。Prometheus に聞けなかった節だけが訳を持ち、ほかの節は出せる。
+//! 値はパネル・図ごとの節（[`Section`]）に分ける。Prometheus に聞けなかった節だけが訳を持ち、ほかの節は出せる。
 //! 節の中は、名の付いた値（[`Sample`]）か、名の付いた点の並び（[`Series`]）。名は、節ごとに決まった語
 //! （メモリの `active` など）か、Prometheus の label の値（芯の番号・container の名・process の名・job の部分）。
 use serde::{Deserialize, Serialize};

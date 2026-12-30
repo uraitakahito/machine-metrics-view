@@ -13,7 +13,7 @@
 
 server は、machine-metrics の Prometheus（`MACHINE_METRICS_VIEW_PROMETHEUS_URL`）の HTTP API に、決めた問い（PromQL）だけを送る（`crates/server/src/metrics.rs` の表。画面の引数から組まない）。1 度の問いは 4 秒まで待ち、送り直さない。節の中の問いは並べて送り、節ごとに 4 秒で切る（過ぎた節は `upstream-slow` の訳。`/api/range` は container の組を決める `/api/now` の読みも並べて送る）。答えは 15 秒控え、その間の問い合わせには Prometheus に聞き直さない（値を集める job が 15 秒ごとなので）。聞けなかった答えも同じ長さ控える。
 
-答えは札・図ごとの節に分ける。節は `{"state":"ready","data":…}` か `{"state":"failed","data":<訳>}` で、聞けなかった節だけが訳を持つ（ほかの節は出す）。訳の鍵は `prometheus-unset`（聞く先が設定されていない）と `upstream-failed`（`why` が `upstream-unreachable`・`upstream-slow`・`upstream-unreadable`・`upstream-returned`）。
+答えはパネル・図ごとの節に分ける。節は `{"state":"ready","data":…}` か `{"state":"failed","data":<訳>}` で、聞けなかった節だけが訳を持つ（ほかの節は出す）。訳の鍵は `prometheus-unset`（聞く先が設定されていない）と `upstream-failed`（`why` が `upstream-unreachable`・`upstream-slow`・`upstream-unreadable`・`upstream-returned`）。
 
 | 節 | 中身 | 名 | 問い（`/api/now` と 1h の窓。24h の窓は `[1m]` を `[5m]` にした物） |
 |---|---|---|---|

@@ -65,7 +65,7 @@ fn fs(in: Out) -> @location(0) vec4<f32> {
         let h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.000001), 0.0, 1.0);
         v = band(1.0 - length(pa - ba * h) / in.b.x);
     } else if kind < 1.5 {
-        // 点: 芯と、まわりの淡い光。真ん中でも 1 を超えないようにする（超えると色が白く飛び、札の色と合わなくなる）。
+        // 点: 芯と、まわりの淡い光。真ん中でも 1 を超えないようにする（超えると色が白く飛び、パネルの色と合わなくなる）。
         let d = in.p - in.a.xy;
         let q = dot(d, d) / (in.a.z * in.a.z);
         v = select((1.0 - smoothstep(0.0, 0.18, q)) * 0.6 + exp(-q * 5.0) * 0.4, 0.0, q > 1.0);

@@ -167,7 +167,7 @@ pub const CONTAINER_MEMORY: &[Ask] = &[every(
     Label("id"),
     "machine_metrics_container_memory_usage_bytes",
 )];
-/// process の CPU（5 分の平均の上位。札の表だけ）。
+/// process の CPU（5 分の平均の上位。今の値の表だけ）。
 pub const PROCESSES_CPU: &[Ask] = &[now_only(
     Label("name"),
     "topk(10, rate(machine_metrics_process_cpu_seconds_total[5m]))",
