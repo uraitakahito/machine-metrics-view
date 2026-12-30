@@ -12,3 +12,5 @@ build-dir = "book"
 git-repository-url = "https://github.com/uraitakahito/machine-metrics-view"
 edit-url-template = "https://github.com/uraitakahito/machine-metrics-view/edit/main/docs/{path}"
 site-url = "/machine-metrics-view/"
+# 本の図（docs/figures/ の SVG）の色を、mdBook の色の型に結ぶ（中身は docs/figures.css）。
+additional-css = ["figures.css"]

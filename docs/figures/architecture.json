@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "machine-metrics-view の作り",
+    "output": "x.html",
+    "drafted": true,
+    "viewBox": [
+      760,
+      492
+    ]
+  },
+  "components": [
+    {
+      "id": "host_browser",
+      "type": "backend",
+      "label": "ブラウザの画面",
+      "sublabel": "egui・wasm・WebGL2",
+      "pos": [
+        40,
+        56
+      ],
+      "size": [
+        140,
+        54
+      ]
+    },
+    {
+      "id": "host_agent",
+      "type": "external",
+      "label": "agent",
+      "sublabel": "Prometheus・:9095",
+      "pos": [
+        40,
+        170
+      ],
+      "size": [
+        140,
+        54
+      ]
+    },
+    {
+      "id": "host_node",
+      "type": "external",
+      "label": "node_exporter",
+      "sublabel": ":9100",
+      "pos": [
+        40,
+        284
+      ],
+      "size": [
+        140,
+        54
+      ]
+    },
+    {
+      "id": "host_job",
+      "type": "external",
+      "label": "値を集める job",
+      "sublabel": "container・process",
+      "pos": [
+        40,
+        398
+      ],
+      "size": [
+        140,
+        54
+      ]
+    },
+    {
+      "id": "view_server",
+      "type": "backend",
+      "label": "server",
+      "sublabel": ":8824",
+      "pos": [
+        310,
+        56
+      ],
+      "size": [
+        140,
+        54
+      ]
+    },
+    {
+      "id": "prom_prometheus",
+      "type": "external",
+      "label": "Prometheus",
+      "sublabel": "host :8810・中 :9090",
+      "pos": [
+        580,
+        170
+      ],
+      "size": [
+        140,
+        54
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "host",
+      "wraps": [
+        "host_browser",
+        "host_agent",
+        "host_node",
+        "host_job"
+      ],
+      "pad": 14
+    },
+    {
+      "kind": "region",
+      "label": "container（画面の側）",
+      "wraps": [
+        "view_server"
+      ],
+      "pad": 14
+    },
+    {
+      "kind": "region",
+      "label": "container（値の側）",
+      "wraps": [
+        "prom_prometheus"
+      ],
+      "pad": 14
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "host_browser",
+      "to": "view_server",
+      "label": "GET /api/…",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelAt": [
+        245,
+        75
+      ]
+    },
+    {
+      "id": "c2",
+      "from": "view_server",
+      "to": "prom_prometheus",
+      "label": "PromQL を聞く",
+      "fromSide": "right",
+      "toSide": "left",
+      "via": [
+        [
+          556,
+          83
+        ],
+        [
+          556,
+          197
+        ]
+      ],
+      "labelAt": [
+        509,
+        87
+      ]
+    },
+    {
+      "id": "c3",
+      "from": "host_agent",
+      "to": "prom_prometheus",
+      "label": "remote write",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelAt": [
+        245,
+        189
+      ]
+    },
+    {
+      "id": "c4",
+      "from": "host_agent",
+      "to": "host_node",
+      "label": "15 秒ごと",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        143,
+        258
+      ]
+    },
+    {
+      "id": "c5",
+      "from": "host_job",
+      "to": "host_node",
+      "label": "textfile",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelAt": [
+        142,
+        372
+      ]
+    }
+  ]
+}
