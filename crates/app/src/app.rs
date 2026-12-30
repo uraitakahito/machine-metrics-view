@@ -44,7 +44,7 @@ pub struct Status {
     pub range: &'static str,
     /// 古い job の部（`container,process` のように `,` でつなぐ。無ければ空）。
     pub stale: String,
-    /// 光の盤に最後に描いた物の数（まだ描いていなければ 0）。
+    /// 光のグラフィックに最後に描いた物の数（まだ描いていなければ 0）。
     pub glow: usize,
 }
 
@@ -63,9 +63,9 @@ pub struct App {
     millis: i64,
     /// 動きを減らす設定（`prefers-reduced-motion`）。補いと脈を止める。
     calm: bool,
-    /// 光の盤の、時と共に移る物。
+    /// 光のグラフィックの、時と共に移る物。
     motion: Motion,
-    /// 光の盤に最後に描いた物の数。
+    /// 光のグラフィックに最後に描いた物の数。
     glow: usize,
 }
 
@@ -199,7 +199,7 @@ impl App {
         }
     }
 
-    /// 描く: 上の帯に名と版と読んだ時刻、その下に光の盤・今の値・期間の切り替えボタン・線の図。
+    /// 描く: 上の帯に名と版と読んだ時刻、その下に光のグラフィック・今の値・期間の切り替えボタン・線の図。
     pub fn ui(&mut self, ui: &mut Ui) {
         i18n::set(self.lang);
         Panel::top("bar").show(ui, |ui| {

@@ -43,7 +43,7 @@ test('16 秒ごとに読み直す（早すぎず、遅すぎず）', async ({ pa
   expect(gap).toBeLessThan(19_000);
 });
 
-test('光の盤を WebGL2 で描く（動きを減らす設定でも、console の誤りが無い）', async ({ page }) => {
+test('光のグラフィックを WebGL2 で描く（動きを減らす設定でも、console の誤りが無い）', async ({ page }) => {
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion });
     const problems = collectProblems(page);

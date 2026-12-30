@@ -1,4 +1,4 @@
-//! 光の盤: 今の値を、光る物（[`Glow`]）の並びにする所。描くのはブラウザの時だけ（`gpu.rs` が `glow.wgsl` で描く）で、
+//! 光のグラフィック: 今の値を、光る物（[`Glow`]）の並びにする所。描くのはブラウザの時だけ（`gpu.rs` が `glow.wgsl` で描く）で、
 //! ここは GPU に触れないので、native の試験が並びを見られる。
 //!
 //! - 芯ごとに光る柱（高さ = 使用率）。柱の上に、その芯の 1 分ぶんの値を、古いほど薄い線で重ねる（尾）。
@@ -35,7 +35,7 @@ pub struct Glow {
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub const STRIDE: u64 = size_of::<Glow>() as u64;
 
-/// 光の盤の高さ。
+/// 光のグラフィックの高さ。
 pub const HEIGHT: f32 = 200.0;
 
 /// 値の移りを補う長さ（ms）。
@@ -63,7 +63,7 @@ const DOT: f32 = 1.0;
 const RING: f32 = 2.0;
 const GROUND: f32 = 3.0;
 
-/// 光の盤の、時と共に移る物（前の値・1 分ぶんの値・補いの始め）。
+/// 光のグラフィックの、時と共に移る物（前の値・1 分ぶんの値・補いの始め）。
 #[derive(Debug, Default)]
 pub struct Motion {
     /// 芯の値を移し始めた時の、見せていた値。
@@ -161,7 +161,7 @@ pub fn pulse(level: f64, millis: i64, calm: bool) -> f32 {
     0.5 - 0.5 * (phase * TAU).cos()
 }
 
-/// 光の盤 1 枚ぶんの値。
+/// 光のグラフィックを 1 度描くぶんの値。
 pub struct Scene<'a> {
     /// 描く枠の大きさ。
     pub size: Vec2,
@@ -303,7 +303,7 @@ impl<'a> Scene<'a> {
     }
 }
 
-/// 光の盤を描く（題と注と、高さ [`HEIGHT`] の枠）。描いた物の数を返す。
+/// 光のグラフィックを描く（題と注と、高さ [`HEIGHT`] の枠）。描いた物の数を返す。
 pub fn panel(ui: &mut Ui, now: &Now, cores: &[f32], motion: &Motion, pulse: f32) -> usize {
     heading(ui, t("glow"));
     ui.label(RichText::new(t("glow-note")).small().color(theme::MUTE));
@@ -324,10 +324,10 @@ pub fn panel(ui: &mut Ui, now: &Now, cores: &[f32], motion: &Motion, pulse: f32)
     count
 }
 
-/// 盤 `rect` のうち画面 `screen` に見えている所と、その所に合わせて写した光る物。見えていなければ無し。
+/// 描く枠 `rect` のうち画面 `screen` に見えている所と、その所に合わせて写した光る物。見えていなければ無し。
 ///
 /// GPU の描き手は、描く枠を画面の内に切り詰めた所を viewport にする。shader は描く枠の大きさで -1〜1 に写すので、
-/// 盤が画面の端にかかった時に盤の全部を渡すと、見えている帯に縮んで描かれる。だから、見えている所を枠にし、
+/// 枠が画面の端にかかった時に枠の全部を渡すと、見えている帯に縮んで描かれる。だから、見えている所を枠にし、
 /// 位置をその所の左上から測り直す（半径・太さは替えない）。
 pub fn fit(rect: Rect, screen: Rect, glows: Vec<Glow>) -> Option<(Rect, Vec<Glow>)> {
     let seen = rect.intersect(screen);
@@ -465,7 +465,7 @@ mod tests {
     }
 
     #[test]
-    fn 盤が画面の上の端にかかれば_見えている所に写し直す() {
+    fn 枠が画面の上の端にかかれば_見えている所に写し直す() {
         let glow = |kind| Glow {
             a: [100.0, 50.0, 200.0, 150.0],
             b: [2.0, kind, 1000.0, 200.0],
