@@ -260,14 +260,14 @@ fn 状態は窓と読みと古さ() {
 }
 
 #[test]
-fn 光の盤は今の値を読めたら描き_物の数を状態に出す() {
+fn 光のグラフィックは今の値を読めたら描き_物の数を状態に出す() {
     let lit = harness(opened("/", json(&now(&[]))));
-    lit.get_by_label("光の盤");
+    lit.get_by_label("光のグラフィック");
     // 地 1・柱 4（芯 4 つ）・尾 4（1 回ぶん）・環 1・粒 2。
     assert_eq!(lit.state().status().glow, 12);
     // 今の値を読めていなければ、描かない。
     let waiting = harness(App::new(Lang::Ja, "/"));
-    assert!(waiting.query_by_label("光の盤").is_none());
+    assert!(waiting.query_by_label("光のグラフィック").is_none());
     assert_eq!(waiting.state().status().glow, 0);
 }
 

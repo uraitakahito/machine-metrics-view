@@ -32,7 +32,7 @@ card-disk = disk
 disk-values = 読み { $read }・書き { $written }
 
 # 表
-glow = 光の盤
+glow = 光のグラフィック
 glow-note = 左は芯ごとの柱（高さが使用率。横の線は 1 分ぶんの値で、古いほど薄い）、右は container の粒の環（大きさがメモリ、明るさが CPU）。地の色は memory pressure で、注意より上では脈打つ。
 glow-no-cpu = CPU を読めないので、柱を消しています（下の CPU のパネルに訳）。
 containers = container（CPU の多い順）

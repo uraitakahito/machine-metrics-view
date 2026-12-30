@@ -1,4 +1,4 @@
-//! 光の盤の光る物（[`Glow`]）を GPU で描く（ブラウザの時だけ）。egui-wgpu の paint callback で、egui と同じ描く先と pass に描く。
+//! 光のグラフィックの光る物（[`Glow`]）を GPU で描く（ブラウザの時だけ）。egui-wgpu の paint callback で、egui と同じ描く先と pass に描く。
 //!
 //! pipeline は 1 つ: 物ごとの値（instance）から 4 隅の三角の帯を作り、`glow.wgsl` が形ごとの光の落ち方を描いて、足し算で
 //! 重ねる。WebGL2 で動く物だけを使う（storage の buffer・compute・bind group を使わない。頂点の buffer と instance だけ）。
@@ -6,7 +6,7 @@ use eframe::egui_wgpu::{self, wgpu};
 
 use crate::glow::{Glow, MOST, STRIDE};
 
-/// eframe の描き手に、光の盤の描き手を置く（起こす時に 1 度）。
+/// eframe の描き手に、光のグラフィックの描き手を置く（起こす時に 1 度）。
 pub fn install(state: &egui_wgpu::RenderState) {
     let pipeline = pipeline(&state.device, state.target_format);
     state.renderer.write().callback_resources.insert(Held {
@@ -58,7 +58,7 @@ impl egui_wgpu::CallbackTrait for Frame {
             // 物の数は MOST を越えないので、初めに MOST ぶん取れば取り直さない。
             let capacity = size.next_power_of_two().max(MOST as u64 * STRIDE);
             held.buffer = Some(device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("光の盤"),
+                label: Some("光のグラフィック"),
                 size: capacity,
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
@@ -97,11 +97,11 @@ impl egui_wgpu::CallbackTrait for Frame {
 
 fn pipeline(device: &wgpu::Device, format: wgpu::TextureFormat) -> wgpu::RenderPipeline {
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("光の盤"),
+        label: Some("光のグラフィック"),
         source: wgpu::ShaderSource::Wgsl(include_str!("glow.wgsl").into()),
     });
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("光の盤"),
+        label: Some("光のグラフィック"),
         bind_group_layouts: &[],
         immediate_size: 0,
     });
@@ -120,7 +120,7 @@ fn pipeline(device: &wgpu::Device, format: wgpu::TextureFormat) -> wgpu::RenderP
         },
     };
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some("光の盤"),
+        label: Some("光のグラフィック"),
         layout: Some(&layout),
         vertex: wgpu::VertexState {
             module: &module,
