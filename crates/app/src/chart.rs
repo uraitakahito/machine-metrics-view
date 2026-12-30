@@ -1,12 +1,14 @@
 //! 線の図: 系列いくつかを、窓の初めから終わりまでの同じ時間の軸に重ねて引く。
 //!
 //! - 系列の見分けは、色（[`theme::SERIES`] の 6 色）と線の形（実線・破線・点線）の組（[`pen`]）。18 本まで、同じ組が 2 度
-//!   出ない（コアの多い host と、container の 12 個のため）。図の下の凡例に、同じ組の印と名を、線の順に並べる。
+//!   出ない（コアの多い host と、container の 12 個のため）。図の下の凡例に、同じ組の印と名を、線の順に並べる（印と名は
+//!   1 つの項として、名の途中で折らない）。
 //! - 隣の点が点の間の 2 倍より離れた所（値を読めなかった間）で線を切る（点が 1 つ抜けただけの間は結ぶ）。前後が切れて
 //!   1 つだけ残った点は、小さな丸で描く。
 //! - 点が 1 つも無い時だけ「値はありません」を出す。値がみな 0 なら、0 の平らな線を引く。
 use egui::{
-    Align2, Color32, FontId, Painter, Pos2, Rect, RichText, Sense, Shape, Stroke, Ui, pos2, vec2,
+    Align, Align2, Color32, FontId, Label, Layout, Painter, Pos2, Rect, RichText, Sense, Shape,
+    Stroke, TextStyle, TextWrapMode, Ui, WidgetText, pos2, vec2,
 };
 use machine_metrics_view_core::clock;
 use machine_metrics_view_core::metrics::Series;
@@ -61,6 +63,9 @@ fn stroke(painter: &Painter, points: Vec<Pos2>, color: Color32, dash: Dash) {
         }
     }
 }
+
+/// 凡例の印の幅。
+const MARK: f32 = 18.0;
 
 /// 線の図 1 つ。
 pub struct Chart<'a> {
@@ -154,15 +159,28 @@ impl Chart<'_> {
         ui.horizontal_wrapped(|ui| {
             for (n, (_, name)) in self.series.iter().enumerate() {
                 let (color, dash) = pen(n);
-                let (mark, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
-                let y = mark.center().y;
-                stroke(
-                    ui.painter(),
-                    vec![pos2(mark.left(), y), pos2(mark.right(), y)],
-                    color,
-                    dash,
-                );
-                ui.label(RichText::new(name).small().color(color));
+                // 印と名を 1 つの区画に置く（行の終わりで印と名が分かれず、名の途中でも折れない。
+                // 行の残りに入らなければ、区画ごと次の行へ）。
+                let galley = WidgetText::from(RichText::new(name).small().color(color))
+                    .into_galley(
+                        ui,
+                        Some(TextWrapMode::Extend),
+                        f32::INFINITY,
+                        TextStyle::Small,
+                    );
+                let gap = ui.spacing().item_spacing.x;
+                let size = vec2(MARK + gap + galley.size().x, galley.size().y.max(10.0));
+                ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
+                    let (mark, _) = ui.allocate_exact_size(vec2(MARK, 10.0), Sense::hover());
+                    let y = mark.center().y;
+                    stroke(
+                        ui.painter(),
+                        vec![pos2(mark.left(), y), pos2(mark.right(), y)],
+                        color,
+                        dash,
+                    );
+                    ui.add(Label::new(galley));
+                });
             }
         });
     }
