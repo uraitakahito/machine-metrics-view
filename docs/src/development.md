@@ -18,12 +18,13 @@ cargo test --locked              # 画面（wasm）は build せず、代わり�
 ci/check-wording.sh              # repo の字に、1 台の環境や人の手元を指す言い方と、ほかの道具の名が無いか
 ci/test-check-wording.sh         # 上の見張りが、悪い例を当てるか
 ci/test-docs-only.sh             # PR が文書だけを変えたかの判じ（ci/docs-only.sh。CI の job changes が使う）の試験
+ci/test-docs-build.sh --with-mdbook   # 本の作りの検査（ci/docs-build.sh）の試験（偽の mdbook と、本物の mdbook で欠けた本の写し）
 ci/test-pull-image.sh            # image の取りのやり直し（ci/pull-image.sh）の試験（偽の docker で打つ）
 ci/test-push-image.sh            # release の image の置きのやり直し（ci/push-image.sh）の試験（偽の docker で打つ）
 cargo deny --workspace check advisories licenses   # 依存の弱点と license（cargo-deny が要る。CI の job advisories）
 ci/build-web.sh                  # 画面を WebAssembly にして、server が埋め込む置き場に置く
 (cd e2e && pnpm install --frozen-lockfile && pnpm test)   # 画面のブラウザの試験（下の「ブラウザの試験」。先に ci/build-web.sh）
-mdbook build docs                # この本を作る
+ci/docs-build.sh                 # この本を作る（mdbook build docs。ERROR・WARN の行が出たら落とす）
 shellcheck ci/*.sh               # ci/ の script の書き方
 ```
 
@@ -46,7 +47,7 @@ shellcheck ci/*.sh               # ci/ の script の書き方
 
 - ページには `<figure>\{{#include ../figures/<名>.svg}}</figure>` を 1 行で書きます（SVG は 1 行で空の行が無いので、mdBook は 1 つの HTML の塊として埋めます）。すぐ下に、図の中身を言う段落「図: …」を書きます（SVG の読み上げは題だけなので、中身は段落で言う）。
 - 図の色は、SVG が変数（`--fg`・`--bg`・`--mute`・`--line` など）で読み、`docs/figures.css`（`docs/book.toml` の `additional-css`）が mdBook の色の型（light・rust・coal・navy・ayu）の色に結びます。色の型を替えると、図も付いていきます。
-- 図を変える時は、下書きを直し、JSON と SVG を描き直して、3 つを一緒に commit します。描き直したら、`mdbook build docs` で作った本を、明るい色の型と暗い色の型の両方で開いて見ます。
+- 図を変える時は、下書きを直し、JSON と SVG を描き直して、3 つを一緒に commit します。描き直したら、`ci/docs-build.sh` で作った本を、明るい色の型と暗い色の型の両方で開いて見ます。
 
 ## ブラウザの試験
 
@@ -62,6 +63,7 @@ shellcheck ci/*.sh               # ci/ の script の書き方
 |---|---|
 | `build-web.sh` | 画面を WebAssembly にして `crates/server/web/` に置く。wasm-bindgen の CLI は、`Cargo.lock` の版の release の binary を、表の digest と突き合わせて取る |
 | `check-wording.sh`・`test-check-wording.sh` | 字の見張りと、その試験 |
+| `docs-build.sh`・`test-docs-build.sh` | この本を `mdbook build docs` で作り、ERROR・WARN の行が出たら落とす（mdbook は `\{{#include …}}` の先が無くても exit 0 で終わる。SUMMARY.md の章の file が無い時は、`book.toml` の `create-missing = false` で mdbook が落ちる）と、その試験 |
 | `docs-only.sh`・`test-docs-only.sh` | PR が文書（`README.md` と `docs/` の下）だけを変えたかの判じと、その試験 |
 | `pull-image.sh`・`test-pull-image.sh` | `Containerfile` の元の image と、release で置いた image を、digest で取る（取り損ねたら、取りだけをやり直す。元の image は、ECR Public が断ったら予備から取る）と、その試験 |
 | `check-image.sh`・`check-licenses.sh`・`scan-binary.sh`・`image-contents.txt`・`strings-deny.txt`・`strings-allow.txt` | 出す image に入ってよい物だけが入っているか（中身の一覧・設定・許しの文の一覧・秘密の走査） |
@@ -84,4 +86,4 @@ shellcheck ci/*.sh               # ci/ の script の書き方
 
 release の tag（`v*`）では `release.yml` が image を置き、release を作る（手順は [release を出す](release.md)）。
 
-この本は `docs.yml` が作る（PR と main では作れるかを見るだけ。release の tag と手動の起動で GitHub Pages に出す）。
+この本は `docs.yml` が `ci/docs-build.sh` で作る（PR と main では作れるかと、欠けた本で落ちるかを見るだけ。release の tag と手動の起動で GitHub Pages に出す）。
