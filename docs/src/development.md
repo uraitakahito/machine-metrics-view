@@ -38,7 +38,15 @@ shellcheck ci/*.sh               # ci/ の script の書き方
 | `crates/core/` | 芯（package `machine-metrics-view-core`）。画面の名と版・節ごとの成否・訳の鍵と値・誤りの答えの本文と、時刻・URL の引数の字の書き方と、`/api/…` の答えの型と窓（`src/metrics.rs`）。画面を持たず、async でもない。server と画面の両方が使う（wasm でも build する） |
 | `e2e/` | 画面のブラウザの試験（Playwright。下の「ブラウザの試験」）。`stub.mjs` 偽の Prometheus・`tests/` 試験 |
 | `ci/` | CI と手元で流す script（下の表） |
-| `docs/` | この本（mdBook） |
+| `docs/` | この本（mdBook）。`docs/figures/` は本の図の元と描いた物（下の「本の図」）、`docs/figures.css` は図の色を mdBook の色の型に結ぶ style |
+
+## 本の図
+
+「はじめに」の作りの図は、[Archify](https://github.com/tt-a1i/archify) で描いた SVG（`docs/figures/<名>.svg`）を commit した物です（本を作る時も CI も、Archify を取りに行きません）。元は、同じ置き場の置き場所の図の下書き（`<名>.draft`。囲み・箱・線を 1 行ずつ書く）と、そこから作った Archify の JSON（`<名>.json`）で、SVG の頭の注に、元の file の名と hash が残ります。
+
+- ページには `<figure>\{{#include ../figures/<名>.svg}}</figure>` を 1 行で書きます（SVG は 1 行で空の行が無いので、mdBook は 1 つの HTML の塊として埋めます）。すぐ下に、図の中身を言う段落「図: …」を書きます（SVG の読み上げは題だけなので、中身は段落で言う）。
+- 図の色は、SVG が変数（`--fg`・`--bg`・`--mute`・`--line` など）で読み、`docs/figures.css`（`docs/book.toml` の `additional-css`）が mdBook の色の型（light・rust・coal・navy・ayu）の色に結びます。色の型を替えると、図も付いていきます。
+- 図を変える時は、下書きを直し、JSON と SVG を描き直して、3 つを一緒に commit します。描き直したら、`mdbook build docs` で作った本を、明るい色の型と暗い色の型の両方で開いて見ます。
 
 ## ブラウザの試験
 

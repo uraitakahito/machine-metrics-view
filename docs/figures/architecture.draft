@@ -1,0 +1,18 @@
+# 本の「はじめに」の図。どこで動くか・口・読む向き（矢印は、聞く側から聞かれる側へ）。
+# 青（新）は machine-metrics-view の部品、灰（今）は machine-metrics の部品。
+種類: 置き場所
+題: machine-metrics-view の作り
+囲み host: host
+囲み view: container（画面の側）
+囲み prom: container（値の側）
+箱 host.browser: ブラウザの画面 | egui・wasm・WebGL2 | 新
+箱 host.agent: agent | Prometheus・:9095 | 今
+箱 host.node: node_exporter | :9100 | 今
+箱 host.job: 値を集める job | container・process | 今
+箱 view.server: server | :8824 | 新
+箱 prom.prometheus: Prometheus | host :8810・中 :9090 | 今 | @0,1
+線 host.browser -> view.server: GET /api/…
+線 view.server -> prom.prometheus: PromQL を聞く
+線 host.agent -> prom.prometheus: remote write
+線 host.agent -> host.node: 15 秒ごと
+線 host.job -> host.node: textfile

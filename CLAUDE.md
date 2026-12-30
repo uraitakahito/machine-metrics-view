@@ -20,5 +20,6 @@ machine-metrics の値（host の CPU・load・メモリ・memory pressure・dis
 - action は commit の SHA で、image は digest で留める。image は Docker Hub でなく ECR Public か quay.io から取る（CI と release の元の image だけ、ECR Public が断った時と取り直しを使い切った時に、同じ digest を `mirror.gcr.io` から取る。`ci/pull-image.sh --build-args`）。
 - 共有の環境（動かしている `machine-metrics-view` の container と、読む先の Prometheus の container）は、メンバーが勝手に起こす・止めない（`.claude/roles/config.jsonc` の `infra`）。
 - 手元で試す口は、TPM が分けた帯（MM-3 は `18910`〜`18919`）から取り、動かしている口（`8824`）と重ならない物にする。docs と `ci/smoke-image.sh` の `18910` は例。
+- 本の図（`docs/figures/`）は、`docs/figures/` で `roster figure draft <名>.draft` を打ってから `roster figure svg <名>.draft --out <名>.svg` で描く（下書きの書き方は roster の `figures-place.md`）。docs には命令の名を書かない（下の決まり）。
 - 公開する写し（本・README・PR）は、作り物の値に向けた画面から撮る（host の process や container の名を写さない）。
 - repo の字に、ほかの道具の名と、1 台の環境やある人の手元を指す言い方を書かない（`ci/check-wording.sh`。この file と `.claude/` は見ない）。製品の動く所は「machine-metrics-view を動かす環境」、127.0.0.1 の内外と値を集める先は「host」と書く。
