@@ -1,7 +1,7 @@
 //! 光のグラフィック: 今の値を、光る物（[`Glow`]）の並びにする所。描くのはブラウザの時だけ（`gpu.rs` が `glow.wgsl` で描く）で、
 //! ここは GPU に触れないので、native の試験が並びを見られる。
 //!
-//! - 芯ごとに光る柱（高さ = 使用率）。柱の上に、その芯の 1 分ぶんの値を、古いほど薄い線で重ねる（尾）。
+//! - コアごとに光る柱（高さ = 使用率）。柱の上に、そのコアの 1 分ぶんの値を、古いほど薄い線で重ねる（尾）。
 //! - container を光の粒の環にする（粒の大きさ = メモリ、明るさ = CPU）。
 //! - 地の色を memory pressure で替え（ふつう・注意・危険）、注意より上では脈打たせる。
 //!
@@ -47,7 +47,7 @@ pub const PULSE_FRAME: u64 = 66;
 /// 尾に重ねる長さ（秒）。
 const TAIL: i64 = 60;
 
-/// 芯の数の上限（多い時は、初めの物だけを柱にする）。
+/// コアの数の上限（多い時は、初めの物だけを柱にする）。
 const CORES: usize = 64;
 
 /// 粒の数の上限。
@@ -66,13 +66,13 @@ const GROUND: f32 = 3.0;
 /// 光のグラフィックの、時と共に移る物（前の値・1 分ぶんの値・補いの始め）。
 #[derive(Debug, Default)]
 pub struct Motion {
-    /// 芯の値を移し始めた時の、見せていた値。
+    /// コアの値を移し始めた時の、見せていた値。
     from: Vec<f32>,
-    /// 移す先（最後に読めた芯の値）。
+    /// 移す先（最後に読めたコアの値）。
     to: Vec<f32>,
     /// 移し始めた時刻（ms）。
     since: i64,
-    /// 1 分ぶんの芯の値（読めた時刻 s と、芯ごとの値）。古い順。
+    /// 1 分ぶんのコアの値（読めた時刻 s と、コアごとの値）。古い順。
     tail: VecDeque<(i64, Vec<f32>)>,
     /// 最後に受けた読みの時刻（s。`Now.at` は ms）。
     seen: Option<i64>,
@@ -109,7 +109,7 @@ impl Motion {
         self.to = cores;
     }
 
-    /// 今見せる芯の値（補いの途中なら、その間の値）。
+    /// 今見せるコアの値（補いの途中なら、その間の値）。
     pub fn cores(&self, millis: i64, calm: bool) -> Vec<f32> {
         let k = if calm { 1.0 } else { ease(millis - self.since) };
         self.to
@@ -132,7 +132,7 @@ fn ease(elapsed: i64) -> f32 {
     x * x * (3.0 - 2.0 * x)
 }
 
-/// 芯の値を、芯の番号の順に（名が数でなければ名の順）。
+/// コアの値を、コアの番号の順に（名が数でなければ名の順）。
 #[allow(clippy::cast_possible_truncation)]
 fn cores(cpu: &[Sample]) -> Vec<f32> {
     let mut cores: Vec<&Sample> = cpu.iter().collect();
@@ -165,9 +165,9 @@ pub fn pulse(level: f64, millis: i64, calm: bool) -> f32 {
 pub struct Scene<'a> {
     /// 描く枠の大きさ。
     pub size: Vec2,
-    /// 今見せる芯の値（0〜1）。
+    /// 今見せるコアの値（0〜1）。
     pub cores: &'a [f32],
-    /// 尾（1 分ぶんの芯の値。古い順）。
+    /// 尾（1 分ぶんのコアの値。古い順）。
     pub tail: Vec<&'a [f32]>,
     /// container ごとの CPU（0〜1）とメモリ（byte）。
     pub containers: Vec<(f32, f32)>,
@@ -242,7 +242,7 @@ impl<'a> Scene<'a> {
         out.push(self.glow(a, 0.0, GROUND, color, 0.16 + 0.14 * self.pulse));
     }
 
-    /// 芯ごとの柱と、その上の尾。柱は左の 6 割に並べる。
+    /// コアごとの柱と、その上の尾。柱は左の 6 割に並べる。
     fn pillars(&self, out: &mut Vec<Glow>) {
         let [w, h] = self.view();
         let n = self.cores.len();
@@ -429,7 +429,7 @@ mod tests {
     }
 
     #[test]
-    fn 柱は芯の数だけ並び_尾は読めた回の数だけ重なる() {
+    fn 柱はコアの数だけ並び_尾は読めた回の数だけ重なる() {
         for count in [1, 8, 24] {
             let mut motion = Motion::default();
             let mut at = 0;
@@ -442,7 +442,7 @@ mod tests {
             let glows = scene(&cores, &motion, &read);
             let lines = glows.iter().filter(|g| g.b[1] == LINE).count();
             // 柱 count 本と、3 回ぶんの尾。
-            assert_eq!(lines, count * 4, "芯 {count}");
+            assert_eq!(lines, count * 4, "コア {count}");
             assert_eq!(glows.iter().filter(|g| g.b[1] == DOT).count(), 2);
             assert_eq!(glows.iter().filter(|g| g.b[1] == GROUND).count(), 1);
         }
@@ -538,7 +538,7 @@ mod tests {
     }
 
     #[test]
-    fn 芯は番号の順に並べる() {
+    fn コアは番号の順に並べる() {
         let cpu = [("10", 0.3), ("2", 0.2), ("0", 0.0)].map(|(name, value)| Sample {
             name: name.to_owned(),
             value,

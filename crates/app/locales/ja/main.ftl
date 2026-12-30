@@ -16,7 +16,7 @@ stale = 古い値（{ $seconds } 秒より長く読めていません）
 
 # 今の値のパネル
 card-cpu = CPU
-cpu-cores = 芯 { $cores } 本の平均
+cpu-cores = { $cores } コアの平均
 card-load = load
 card-memory = メモリ
 memory-of = 全部で { $total }
@@ -33,7 +33,7 @@ disk-values = 読み { $read }・書き { $written }
 
 # 表
 glow = 光のグラフィック
-glow-note = 左は芯ごとの柱（高さが使用率。横の線は 1 分ぶんの値で、古いほど薄い）、右は container の粒の環（大きさがメモリ、明るさが CPU）。地の色は memory pressure で、注意より上では脈打つ。
+glow-note = 左はコアごとの柱（高さが使用率。横の線は 1 分ぶんの値で、古いほど薄い）、右は container の粒の環（大きさがメモリ、明るさが CPU）。地の色は memory pressure で、注意より上では脈打つ。
 glow-no-cpu = CPU を読めないので、柱を消しています（下の CPU のパネルに訳）。
 containers = container（CPU の多い順）
 processes = process（CPU の多い順）
@@ -46,14 +46,14 @@ charts = 移り
 window-hour = 1 時間
 window-day = 24 時間
 chart-empty = この窓に値はありません
-chart-cpu = CPU（芯ごと）
+chart-cpu = CPU（コアごと）
 chart-load = load
 chart-memory = メモリ
 chart-network = 網
 chart-disk = disk
 chart-containers = container の CPU
 chart-container-memory = container のメモリ
-core = 芯 { $core }
+core = コア { $core }
 memory-active = active
 memory-wired = wired
 memory-compressed = compressed

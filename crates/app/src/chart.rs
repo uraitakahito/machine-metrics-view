@@ -1,12 +1,14 @@
 //! 線の図: 系列いくつかを、窓の初めから終わりまでの同じ時間の軸に重ねて引く。
 //!
 //! - 系列の見分けは、色（[`theme::SERIES`] の 6 色）と線の形（実線・破線・点線）の組（[`pen`]）。18 本まで、同じ組が 2 度
-//!   出ない（芯の多い host と、container の 12 個のため）。図の下の凡例に、同じ組の印と名を、線の順に並べる。
+//!   出ない（コアの多い host と、container の 12 個のため）。図の下の凡例に、同じ組の印と名を、線の順に並べる（印と名は
+//!   1 つの項として分けない。図の幅に入らない長い名だけを、図の幅で折り返す）。
 //! - 隣の点が点の間の 2 倍より離れた所（値を読めなかった間）で線を切る（点が 1 つ抜けただけの間は結ぶ）。前後が切れて
 //!   1 つだけ残った点は、小さな丸で描く。
 //! - 点が 1 つも無い時だけ「値はありません」を出す。値がみな 0 なら、0 の平らな線を引く。
 use egui::{
-    Align2, Color32, FontId, Painter, Pos2, Rect, RichText, Sense, Shape, Stroke, Ui, pos2, vec2,
+    Align, Align2, Color32, FontId, Label, Layout, Painter, Pos2, Rect, RichText, Sense, Shape,
+    Stroke, TextStyle, TextWrapMode, Ui, WidgetText, pos2, vec2,
 };
 use machine_metrics_view_core::clock;
 use machine_metrics_view_core::metrics::Series;
@@ -61,6 +63,9 @@ fn stroke(painter: &Painter, points: Vec<Pos2>, color: Color32, dash: Dash) {
         }
     }
 }
+
+/// 凡例の印の幅。
+const MARK: f32 = 18.0;
 
 /// 線の図 1 つ。
 pub struct Chart<'a> {
@@ -152,17 +157,27 @@ impl Chart<'_> {
             );
         }
         ui.horizontal_wrapped(|ui| {
+            let gap = ui.spacing().item_spacing.x;
+            // 名に使える幅の上限（図の幅から印と間を引いた物）。これより長い名だけを折り返す。
+            let most = (ui.available_width() - MARK - gap).max(1.0);
             for (n, (_, name)) in self.series.iter().enumerate() {
                 let (color, dash) = pen(n);
-                let (mark, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
-                let y = mark.center().y;
-                stroke(
-                    ui.painter(),
-                    vec![pos2(mark.left(), y), pos2(mark.right(), y)],
-                    color,
-                    dash,
-                );
-                ui.label(RichText::new(name).small().color(color));
+                // 印と名を 1 つの区画に置く（行の終わりで印と名が分かれない）。行の残りに入らなければ、区画ごと次の
+                // 行へ。図の幅に入らない長い名は、図の幅で折り返す（区画も図からはみ出さない）。
+                let galley = WidgetText::from(RichText::new(name).small().color(color))
+                    .into_galley(ui, Some(TextWrapMode::Wrap), most, TextStyle::Small);
+                let size = vec2(MARK + gap + galley.size().x, galley.size().y.max(10.0));
+                ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
+                    let (mark, _) = ui.allocate_exact_size(vec2(MARK, 10.0), Sense::hover());
+                    let y = mark.center().y;
+                    stroke(
+                        ui.painter(),
+                        vec![pos2(mark.left(), y), pos2(mark.right(), y)],
+                        color,
+                        dash,
+                    );
+                    ui.add(Label::new(galley));
+                });
             }
         });
     }
@@ -186,6 +201,8 @@ fn runs(points: &[(i64, f64)], step: i64) -> Vec<&[(i64, f64)]> {
 mod tests {
     use std::collections::BTreeSet;
 
+    use egui_kittest::kittest::Queryable as _;
+
     use super::*;
 
     /// 見分けられる系列の数（色 × 線の形）。
@@ -199,6 +216,54 @@ mod tests {
             top,
             label: |_| String::new(),
         }
+    }
+
+    /// 幅 `width` の枠に、`names` の系列の図を描く。
+    fn shown(width: f32, names: &[&str]) -> egui_kittest::Harness<'static> {
+        let series: Vec<Series> = names
+            .iter()
+            .map(|name| Series {
+                name: (*name).to_owned(),
+                points: vec![(0, 0.5), (15, 0.5)],
+            })
+            .collect();
+        let mut harness = egui_kittest::Harness::builder()
+            .with_size(vec2(width, 400.0))
+            .build_ui(move |ui| {
+                let refs: Vec<&Series> = series.iter().collect();
+                chart(&refs, Top::Fixed(1.0)).show(ui, 100.0);
+            });
+        harness.run();
+        harness
+    }
+
+    #[test]
+    fn 凡例の名は図の幅に収め_長い名だけを折り返す() {
+        let long = "a-very-long-container-name-that-does-not-fit-in-one-narrow-column.box";
+        let harness = shown(240.0, &["short", long]);
+        let name = harness.get_by_label(long).rect();
+        // 枠の中の幅（240px から、まわりの余白を引いた物）を越えない。
+        assert!(name.right() <= 240.0, "{name:?}");
+        // 1 行に入らないので、折り返して 2 行以上になる。
+        let short = harness.get_by_label("short").rect();
+        assert!(name.height() > short.height() * 1.5, "{name:?} {short:?}");
+    }
+
+    #[test]
+    fn 凡例の印と名は同じ行に置き_入らなければ区画ごと次の行へ送る() {
+        // 1 行に 2 つだけ入る幅に、3 つの名を並べる。
+        let harness = shown(200.0, &["alpha-01", "bravo-02", "charlie-03"]);
+        let rows: Vec<egui::Rect> = ["alpha-01", "bravo-02", "charlie-03"]
+            .iter()
+            .map(|name| harness.get_by_label(name).rect())
+            .collect();
+        // どの名も、左に印（18px と間）が入る所にある（行の頭でも、印が名の前に在る）。
+        for rect in &rows {
+            assert!(rect.left() >= MARK, "{rect:?}");
+        }
+        // 3 つめは次の行で、その名の左には印が入る（印だけが前の行に残らない）。
+        assert!(rows[2].top() > rows[0].bottom() - 1.0, "{rows:?}");
+        assert!(rows[2].left() < rows[1].left(), "{rows:?}");
     }
 
     #[test]
@@ -227,7 +292,7 @@ mod tests {
             })
             .collect();
         assert_eq!(pens.len(), PENS);
-        // 芯の多い host（16 芯）と、container の 12 個が収まる。
+        // コアの多い host（16 コア）と、container の 12 個が収まる。
         const { assert!(PENS >= 16) };
     }
 

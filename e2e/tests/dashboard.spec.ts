@@ -49,7 +49,7 @@ test('光のグラフィックを WebGL2 で描く（動きを減らす設定で
     const problems = collectProblems(page);
     await openReady(page);
     await expect(body(page)).toHaveAttribute('data-now', 'ready');
-    // 描いた光る物の数（地・芯の柱と尾・container の環と粒）。
+    // 描いた光る物の数（地・コアの柱と尾・container の環と粒）。
     await expect.poll(async () => Number(await body(page).getAttribute('data-glow'))).toBeGreaterThan(14);
     // canvas の描き先は WebGL2（同じ種類で聞くと、eframe が作った物が返る。WebGL1 や WebGPU なら null）。
     const webgl2 = await page.evaluate(() => document.querySelector('canvas')?.getContext('webgl2') != null);

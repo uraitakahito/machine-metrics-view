@@ -1,4 +1,4 @@
-//! machine-metrics-view の芯: 答えの型と、純な計算。server と画面（`crates/app`）の両方が使う。
+//! machine-metrics-view の、server と画面で共用する crate: 答えの型と、純な計算。server と画面（`crates/app`）の両方が使う。
 //!
 //! ここには、native でも WebAssembly でも build できる物だけを置く（HTTP・時計・file には触れない。今の時刻は、呼ぶ側が渡す）。
 //!
