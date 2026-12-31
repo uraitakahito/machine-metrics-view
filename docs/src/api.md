@@ -56,7 +56,7 @@ server は、machine-metrics の Prometheus（`MACHINE_METRICS_VIEW_PROMETHEUS_U
 ## `GET /healthz`
 
 ```json
-{"now":"2026-12-27T00:00:00Z","status":"ok","version":"0.1.1","web":"built"}
+{"now":"2026-12-27T00:00:00Z","status":"ok","version":"0.1.2","web":"built"}
 ```
 
 `web` は、埋め込んだ画面が build した物なら `built`、代わりの物なら `placeholder`。
