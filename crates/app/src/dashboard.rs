@@ -10,7 +10,7 @@ use machine_metrics_view_core::section::Section;
 use crate::chart::{Chart, Top};
 use crate::format::{bytes, celsius, load, percent, rate};
 use crate::i18n::{t, t_with};
-use crate::parts::{boxed, chip, failed, heading, note};
+use crate::parts::{boxed, chip, failed, frame, heading, note};
 use crate::theme;
 
 /// 古いとみなす長さ（秒）。job は 15 秒ごとに読むので、6 回続けて読めていない。
@@ -19,8 +19,8 @@ pub const STALE: i64 = 90;
 /// 古さを持つ job の部（名の順）。
 pub const PARTS: [&str; 3] = ["container", "pressure", "process"];
 
-/// パネルの幅。
-const CARD: f32 = 176.0;
+/// パネルの幅（枠の線と余白を含む外の幅）。
+const CARD: f32 = 178.0;
 
 /// パネルの中の高さ（題・大きな字・注 2 行が入る）。
 const CARD_HEIGHT: f32 = 92.0;
@@ -55,7 +55,7 @@ fn stale_mark(ui: &mut Ui) {
     ui.label(RichText::new(text).small().color(theme::WARN));
 }
 
-/// パネル 1 つ（幅 `width`）: 題・節が読めれば `body`、読めなければ訳・古ければ印。
+/// パネル 1 つ（枠の線と余白を含む外の幅 `width`）: 題・節が読めれば `body`、読めなければ訳・古ければ印。
 fn card(
     ui: &mut Ui,
     width: f32,
@@ -67,8 +67,8 @@ fn card(
     ui.vertical(|ui| {
         ui.set_width(width);
         boxed(ui, |ui| {
-            // 枠の内の余白（左右 14 ずつ）を引く。
-            ui.set_width((width - 28.0).max(0.0));
+            // 枠の余白と線（左右 15 ずつ）を引いた、中の幅。
+            ui.set_width((width - frame().total_margin().sum().x).max(0.0));
             // 中の行の数がパネルごとに違っても、並びの高さを揃える。
             ui.set_min_height(CARD_HEIGHT);
             heading(ui, title);
@@ -84,7 +84,7 @@ fn card(
 }
 
 /// 幅 `width` に、幅 [`CARD`] のパネル `count` 枚を間 `gap` で並べる時の、行ごとの枚数。1 行に入る枚数から行の数を
-/// 決め、行の枚数を揃える（入るのが 6 枚なら、7 枚は 6 と 1 でなく 4 と 3）。
+/// 決め、行の枚数を揃える（入るのが 6 枚なら、7 枚は 6 と 1 でなく 4 と 3。3 行なら 3・2・2）。
 ///
 /// egui の `horizontal_wrapped` は、中に置いた枠（`ui.vertical`）を折り返さない。並びが幅を越えると、その下の表と線の図まで
 /// 越えた幅で組まれ、画面の右で切れる。だから行を自分で分ける。
@@ -95,10 +95,10 @@ fn rows(count: usize, width: f32, gap: f32) -> Vec<usize> {
     if lines == 0 {
         return Vec::new();
     }
-    let per = count.div_ceil(lines);
-    (0..count)
-        .step_by(per)
-        .map(|start| per.min(count - start))
+    // 余りの枚数ぶんの行（上から）に、1 枚ずつ多く置く。
+    let (each, extra) = (count / lines, count % lines);
+    (0..lines)
+        .map(|line| each + usize::from(line < extra))
         .collect()
 }
 
@@ -478,36 +478,89 @@ mod tests {
     #[test]
     fn パネルは幅に入る枚数で行を分け_行の枚数を揃える() {
         let gap = 8.0;
-        // 7 枚が 1 行に入る（7 × 176 + 6 × 8 = 1280）。
-        assert_eq!(rows(7, 1280.0, gap), [7]);
+        // 7 枚が 1 行に入るのは、7 × 178 + 6 × 8 = 1294 から。
+        assert_eq!(rows(7, 1294.0, gap), [7]);
         assert_eq!(rows(7, 1904.0, gap), [7]);
-        // 6 枚しか入らない（1280px の窓から余白を引いた幅）。6 と 1 でなく 4 と 3。
+        // 6 枚しか入らない（1280px の窓から余白を引いた 1264 も）。6 と 1 でなく 4 と 3。
+        assert_eq!(rows(7, 1293.0, gap), [4, 3]);
         assert_eq!(rows(7, 1264.0, gap), [4, 3]);
         assert_eq!(rows(7, 944.0, gap), [4, 3]);
+        // 4 枚が入るのは 4 × 178 + 3 × 8 = 736 から。3 枚なら 3 行で、3・2・2。
+        assert_eq!(rows(7, 736.0, gap), [4, 3]);
+        assert_eq!(rows(7, 735.0, gap), [3, 2, 2]);
         // 1 枚も入らない幅でも、1 行に 1 枚は置く。
         assert_eq!(rows(7, 100.0, gap), [1; 7]);
         assert!(rows(0, 1280.0, gap).is_empty());
     }
 
-    #[test]
-    fn 今の値は_狭い幅でも右へはみ出さない() {
-        for width in [1264.0, 944.0, 600.0] {
-            let right = Rc::new(Cell::new(0.0));
-            let seen = Rc::clone(&right);
-            let read = full();
-            let mut harness = egui_kittest::Harness::builder()
-                .with_size(vec2(width, 1200.0))
-                .build_ui(move |ui| {
-                    // 試験の font は英数字だけ（日本語の字は、web ではブラウザが描いて補う）なので、英語の字で描く。
-                    crate::i18n::set(crate::i18n::Lang::En);
-                    now(ui, &read);
-                    seen.set(ui.min_rect().right());
-                });
-            harness.run();
-            // パネルの並びも、その下の表も、枠の幅を越えない。
-            assert!(right.get() <= width, "{width}: {}", right.get());
-            let disk = harness.get_by_label("Disk").rect();
-            assert!(disk.right() <= width, "{width}: {disk:?}");
+    /// 描いた今の値。
+    struct Drawn {
+        /// 描く前に使えた所の右の端。
+        edge: f32,
+        /// 描いた物（パネルの並びと、その下の表）の右の端。
+        right: f32,
+        /// パネルの題「Load」と「Disk」の位置。
+        load: egui::Rect,
+        disk: egui::Rect,
+    }
+
+    /// 幅 `width` の窓（画面と同じく、左右に 8px の余白がある）に、今の値を描く。
+    fn drawn(width: f32) -> Drawn {
+        let edges = Rc::new(Cell::new((0.0, 0.0)));
+        let seen = Rc::clone(&edges);
+        let read = full();
+        let mut harness = egui_kittest::Harness::builder()
+            .with_size(vec2(width, 1200.0))
+            .build_ui(move |ui| {
+                // 試験の font は英数字だけ（日本語の字は、web ではブラウザが描いて補う）なので、英語の字で描く。
+                crate::i18n::set(crate::i18n::Lang::En);
+                let edge = ui.max_rect().right();
+                now(ui, &read);
+                seen.set((edge, ui.min_rect().right()));
+            });
+        harness.run();
+        let (edge, right) = edges.get();
+        Drawn {
+            edge,
+            right,
+            load: harness.get_by_label("Load").rect(),
+            disk: harness.get_by_label("Disk").rect(),
         }
+    }
+
+    #[test]
+    fn 今の値は_どの幅でも右へはみ出さない() {
+        // 窓の幅で、1 行と 2 行の境（使える幅 1294・1293）、1280、2 行と 3 行の境（使える幅 736・735）。
+        for width in [1310.0, 1309.0, 1280.0, 960.0, 752.0, 751.0, 600.0] {
+            let drawn = drawn(width);
+            // パネルの並びも、その下の表も、使える所の右の端を越えない（越えると、下の列が越えた幅で組まれる）。
+            assert!(
+                drawn.right <= drawn.edge,
+                "{width}: {} > {}",
+                drawn.right,
+                drawn.edge
+            );
+        }
+        // 1 枚も入らない窓でも、パネルは幅に縮める（下の表は名と数の列を縮めないので、ここでは見ない）。
+        let drawn = drawn(150.0);
+        assert!(drawn.disk.right() <= drawn.edge, "{:?}", drawn.disk);
+    }
+
+    #[test]
+    fn 境の幅で_disk_は_1_行目か_2_行目に並ぶ() {
+        let one = drawn(1310.0);
+        assert!(
+            (one.disk.top() - one.load.top()).abs() < 1.0,
+            "{:?} {:?}",
+            one.load,
+            one.disk
+        );
+        let two = drawn(1309.0);
+        assert!(
+            two.disk.top() > two.load.bottom(),
+            "{:?} {:?}",
+            two.load,
+            two.disk
+        );
     }
 }
