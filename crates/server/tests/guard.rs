@@ -15,7 +15,7 @@ use common::{Stalled, app, app_with, get, refused, send, with_host};
 use serde_json::Value;
 
 #[tokio::test]
-async fn 外の_host_は_どの道でも_forbidden_の形で断る() {
+async fn 外の_host_は_どのパスでも_forbidden_の形で断る() {
     let app = app();
     for path in ["/healthz", "/", "/no/such"] {
         let (status, headers, body) = send(&app, with_host("GET", path, "evil.example")).await;
@@ -90,7 +90,7 @@ async fn origin_の付いた書く要求は_forbidden_の形で断り_読む要�
 }
 
 #[tokio::test]
-async fn origin_の無い書く要求は_どの道でも_405_で断る() {
+async fn origin_の無い書く要求は_どのパスでも_405_で断る() {
     let app = app();
     for method in ["POST", "PUT", "DELETE", "PATCH"] {
         for path in ["/", "/healthz", "/no/such"] {
@@ -109,7 +109,7 @@ async fn origin_の無い書く要求は_どの道でも_405_で断る() {
 }
 
 #[tokio::test]
-async fn 無い道は_404() {
+async fn 無いパスは_404() {
     let app = app();
     for path in ["/no/such", "/healthz/", "/index.html"] {
         let (status, _, body) = send(&app, get(path)).await;

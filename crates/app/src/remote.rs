@@ -1,4 +1,4 @@
-//! server から読む物 1 つの、頼みと答え（誤りの答えは、画面が読む道の形 `{"message":…,"why":…}` から訳を取る。アクセス制御の層が
+//! server から読む物 1 つの、頼みと答え（誤りの答えは、画面が読むエンドポイントの形 `{"message":…,"why":…}` から訳を取る。アクセス制御の層が
 //! 断った答えのように形が違えば、状態の数だけを出す）。画面は HTTP を持たず、頼みを出して、答えを渡される。
 use machine_metrics_view_core::problem::Problem;
 use machine_metrics_view_core::text::Text;

@@ -2,7 +2,7 @@
 //!
 //! 今あるのは: 設定（[`config`]）・アクセス制御の層（`guard.rs`）・`/healthz`・画面を配るパス（`/` と、その script・style・wasm・
 //! tab の印。`web.rs`）・画面と一緒に配る物の許しの文（`/licenses/<名>`。`licenses.rs`）。
-//! Prometheus を読んで画面の形にして返す道は、次の段で足す。data は持たない。鍵も token も持たない。
+//! Prometheus を読んで画面の形にして返すエンドポイントは、次の段で足す。data は持たない。鍵も token も持たない。
 pub mod config;
 mod errors;
 mod guard;

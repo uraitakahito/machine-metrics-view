@@ -104,7 +104,7 @@ impl http_body::Body for Stalled {
 /// だれも待っていない所（番号 1 は、OS が空いた port として渡す帯の外なので、並ぶ試験の物が取ることは無い）。
 pub const NOWHERE: &str = "http://127.0.0.1:1";
 
-/// 画面が読む道の誤りの答えの形（型の header と、JSON の本文）を見て、訳を返す。
+/// 画面が読むエンドポイントの誤りの答えの形（型の header と、JSON の本文）を見て、訳を返す。
 pub fn problem(headers: &HeaderMap, body: &str, kind: &str) -> Problem {
     let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
     assert_eq!(header("x-amzn-errortype"), Some(kind), "{body}");
@@ -148,7 +148,7 @@ impl Drop for Fake {
 }
 
 impl Fake {
-    /// この道で起こす。
+    /// `routes` の答えを返す物として起こす。
     pub async fn start(routes: Router) -> Self {
         let seen: Arc<Mutex<Vec<Seen>>> = Arc::default();
         let record = seen.clone();

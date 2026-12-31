@@ -34,7 +34,7 @@ eframe = { version = "0.38.1", default-features = false, features = ["wgpu_no_de
 # eframe が描く wgpu の features。webgl は WebGL2 で描く所、fragile-send-sync-non-atomic-wasm は eframe の既定（egui-wgpu の
 # default）と同じ物。webgpu は入れない。
 wgpu = { version = "30", default-features = false, features = ["webgl", "fragile-send-sync-non-atomic-wasm"] }
-# 同じ源の server の `/api/…` を読む（ブラウザの fetch。CSP の connect-src 'self'）。
+# 同一オリジンの server の `/api/…` を読む（ブラウザの fetch。CSP の connect-src 'self'）。
 ehttp = { version = "0.8", default-features = false }
 # 誤りを、ブラウザの console に出す。
 log = "0.4"
