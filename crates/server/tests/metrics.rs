@@ -1,4 +1,4 @@
-//! 画面が読む値の道（`GET /api/now`・`GET /api/range`）を、偽の Prometheus を相手に見る。
+//! 画面に値を返すエンドポイント（`GET /api/now`・`GET /api/range`）を、偽の Prometheus を相手に見る。
 mod common;
 
 use std::time::{Duration, Instant};

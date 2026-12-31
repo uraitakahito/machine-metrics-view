@@ -80,7 +80,7 @@ async fn web_kind(router: &Router) -> String {
 }
 
 #[tokio::test]
-async fn 配る道は_決まった_content_type_と_no_cache_と_etag_を付け_csp_は_html_だけ() {
+async fn 配るパスは_決まった_content_type_と_no_cache_と_etag_を付け_csp_は_html_だけ() {
     let app = app();
     let mut etags = Vec::new();
     for (path, content_type) in ASSETS {

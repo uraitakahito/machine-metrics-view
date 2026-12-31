@@ -5,7 +5,7 @@
 //! - 今の時刻（`Date.now()`）を描くたびに渡し、1 秒ごとに描き直す（画面が決めた長さごとに読み直すため）。光のグラフィックが動いている
 //!   間は、画面が決めた間で描き直す（値の補いは毎フレーム・memory pressure の脈は 15 fps ほど）。
 //! - 動きを減らす設定（`prefers-reduced-motion`。開いている間に替わっても）を渡す。
-//! - 画面の頼み（[`Effect`]）を行う: 同じ源の server の `/api/…` を読む（ehttp。ブラウザの fetch。CSP の `connect-src 'self'`）・
+//! - 画面の頼み（[`Effect`]）を行う: 同一オリジンの server の `/api/…` を読む（ehttp。ブラウザの fetch。CSP の `connect-src 'self'`）・
 //!   URL を替えて履歴に積む。
 //! - 画面の今の状態を、`document.body` の `data-` の欄に書く（`data-state`・`data-lang`・`data-window`・`data-now`・`data-range`・
 //!   `data-stale`・`data-glow`。ブラウザの試験が読む）。

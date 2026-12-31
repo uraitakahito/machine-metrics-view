@@ -4,14 +4,14 @@ machine-metrics の値（host の CPU・load・メモリ・memory pressure・dis
 
 ## 作り
 
-- `crates/server`: 画面を配る server（package `machine-metrics-view`・binary `machine-metrics-view-server`）。アクセス制御・`/healthz`・画面の file・`/licenses/`・値の道（`src/metrics.rs` の PromQL の表と控え・`src/prometheus.rs` の呼び方）。data も鍵も token も持たない。
+- `crates/server`: 画面を配る server（package `machine-metrics-view`・binary `machine-metrics-view-server`）。アクセス制御・`/healthz`・画面の file・`/licenses/`・値を返すエンドポイント（`src/metrics.rs` の PromQL の表と控え・`src/prometheus.rs` の呼び方）。data も鍵も token も持たない。
 - `crates/core`: server と画面の両方が使う物（名と版・訳の鍵と値・節ごとの成否・誤りの答えの本文・時刻と URL の引数の字・`/api/…` の答えの型と窓（`src/metrics.rs`））。HTTP・時計・file に触れない。wasm でも build する。
 - `crates/app`: 画面（egui を WebAssembly にして server が配る）。描き手は wgpu の WebGL2 だけ（`src/web.rs` の `options()`。Cargo.toml も webgpu を入れない）。暗い地だけ。字は `locales/{ja,en}/main.ftl`。
 - 設定は `MACHINE_METRICS_VIEW_LISTEN`（既定 `127.0.0.1:8824`）・`MACHINE_METRICS_VIEW_PROMETHEUS_URL`（既定は無し。動かす所の聞く先は `docs/src/run.md`）だけ。
 
 ## 段
 
-骨 → 読み（server が決めた PromQL だけを投げ、`/api/now`・`/api/range` を返す）→ 2D の計器盤（egui のパネル・表・線の図。16 秒ごとに読み直し、90 秒より古い job の部を出す）→ 光の層（WGSL。`crates/app/src/glow.rs`・`glow.wgsl`・`gpu.rs`）→ v0.1.0 → v0.1.1 → v0.1.2（今）。段ごとに、要る物（読む道・部品・試験・e2e の偽の Prometheus）をその段で足す。先の段の物を先に置かない。例外は server と画面で共用する crate（`crates/core`）の小さな道具（`clock`・`query`・`section`・`problem`）で、雛形のまま置く（読みの段から使う）。
+骨 → 読み（server が決めた PromQL だけを投げ、`/api/now`・`/api/range` を返す）→ 2D の計器盤（egui のパネル・表・線の図。16 秒ごとに読み直し、90 秒より古い job の部を出す）→ 光の層（WGSL。`crates/app/src/glow.rs`・`glow.wgsl`・`gpu.rs`）→ v0.1.0 → v0.1.1 → v0.1.2（今）。段ごとに、要る物（エンドポイント・部品・試験・e2e の偽の Prometheus）をその段で足す。先の段の物を先に置かない。例外は server と画面で共用する crate（`crates/core`）の小さな道具（`clock`・`query`・`section`・`problem`）で、雛形のまま置く（読みの段から使う）。
 
 ## 決まり
 

@@ -1,4 +1,4 @@
-// 画面が読む値の道（/api/now・/api/range）を、Prometheus の代わり（e2e/stub.mjs）に向けた server で読む。
+// 画面に値を返すエンドポイント（/api/now・/api/range）を、Prometheus の代わり（e2e/stub.mjs）に向けた server で読む。
 import { expect, test } from '@playwright/test';
 
 /** 節が読めていれば、その中身。 */
