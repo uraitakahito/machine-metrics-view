@@ -24,14 +24,14 @@ Apple Container（`container` CLI）で、release の image を動かします�
 
 ## 起動する
 
-初めて作る時の 2 行です。もう `machine-metrics-view` の container が在る時は打ちません（名と口がぶつかって止まります）。止まっているだけなら下の「停止と再起動」の `container start`、版を替えるなら「版を上げる」です。`container system start` の後に打ちます。
+初めて作る時の 2 行です。もう `machine-metrics-view` の container が在る時は打ちません（名と口がぶつかって止まります）。止まっているだけなら下の「停止と再起動」の `container start`、版を替えるなら「アップデート」です。`container system start` の後に打ちます。
 
 ```sh
 container image pull ghcr.io/uraitakahito/machine-metrics-view:latest
 container run -d --name machine-metrics-view -p 127.0.0.1:8824:8824 -m 200M -c 1 -e MACHINE_METRICS_VIEW_PROMETHEUS_URL=http://machine-metrics.box:9090 ghcr.io/uraitakahito/machine-metrics-view:latest
 ```
 
-`latest` は、いちばん新しい版（rc でない）を指す名で、版を出すたびに、release の workflow が終わった時に替わります。版を決めて起動するなら、`latest` を `v<version>`（例 `v0.1.0`）に替えて打ちます。起動した版は「確かめる」の 2 の `version` で見ます。
+`latest` は、いちばん新しい版（rc でない）を指す名で、版を出すたびに、release の workflow が終わった時に替わります。版を決めて起動するなら、`latest` を `v<version>`（例 `v0.1.0`）に替えて打ちます。起動した版は「動作確認」の 2 の `version` で見ます。
 
 - Prometheus より先に起動してもかまいません（起動する時には聞きません）。
 
@@ -45,9 +45,12 @@ container stop machine-metrics-view
 container start machine-metrics-view
 ```
 
-- host を再起動すると、container は止まったままになります。`container system start` の後に `container start machine-metrics-view` を打ち、「確かめる」をします。
+- host を再起動すると、container は止まったままになります。`container system start` の後に `container start machine-metrics-view` を打ち、「動作確認」をします。
 
-## 版を上げる
+<!-- 前の見出し「版を上げる」への link（出した release の文と CHANGELOG.md に在る）の着く所。消さない。 -->
+<div id="版を上げる"></div>
+
+## アップデート
 
 新しい版は、GitHub の [release](https://github.com/uraitakahito/machine-metrics-view/releases) に出ます。data を持たないので、写しも移行も要りません。止めてから起動するまでの間は、画面が開けません。
 
@@ -69,14 +72,14 @@ container start machine-metrics-view
    ```
 
 5. 新しい版で、「起動する」の `container run` を打ちます（3 で `v<version>` を取ったなら、末尾の `latest` も同じ字に替えます）。
-6. 「確かめる」の 1〜5 をします。2 の `version` が上げた版なら、上がっています。
+6. 「動作確認」の 1〜4 をします。2 の `version` が上げた版なら、上がっています。
 7. 開いたままのブラウザの画面を読み込み直します。
 
-## 戻す
+## 前の版に戻す
 
-前の版で、「版を上げる」の 3〜7 をします（data を持たないので、戻す物はありません）。3 と 5 の `latest` は戻す先の版 `v<version>` に替えます（`latest` はいちばん新しい版を指すので、前の版になりません）。
+前の版で、「アップデート」の 3〜7 をします（data を持たないので、戻す物はありません）。3 と 5 の `latest` は戻す先の版 `v<version>` に替えます（`latest` はいちばん新しい版を指すので、前の版になりません）。
 
-## 確かめる
+## 動作確認
 
 1. `container list` で `machine-metrics-view` が `running`。
 2. `curl -fsS http://127.0.0.1:8824/healthz` が `{"now":"…","status":"ok","version":"<version>","web":"built"}` の中身を返す（`version` が起動した版。**`web` が `built`**: 埋め込んだ画面が build した物。`placeholder` なら、画面の入っていない image）。これは machine-metrics-view 自身が生きているかで、Prometheus には聞きません。

@@ -79,7 +79,7 @@
       "start": ["machine-metrics-view"],
       "healthz": "http://127.0.0.1:8824/healthz",
       // roster setup が、この container の版と、この repo の vX.Y.Z の tag の最も新しい物を比べ、古ければ注と docs の頁を出す。
-      "version": { "container": "machine-metrics-view", "docs": "https://uraitakahito.github.io/machine-metrics-view/run.html#版を上げる" },
+      "version": { "container": "machine-metrics-view", "docs": "https://uraitakahito.github.io/machine-metrics-view/run.html#アップデート" },
     },
   },
 }
