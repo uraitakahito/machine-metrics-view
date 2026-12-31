@@ -2,7 +2,7 @@
 # agent は node_exporter から引いて Prometheus へ送り、job は node_exporter が読む file に書く）。
 # 青（新）は machine-metrics-view の部品、灰（今）は machine-metrics の部品。
 種類: 置き場所
-題: machine-metrics-view の作り
+題: machine-metrics-view のシステム構成
 囲み host: host
 囲み view: container（画面の側）
 囲み prom: container（値の側）

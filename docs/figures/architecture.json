@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "machine-metrics-view の作り",
+    "title": "machine-metrics-view のシステム構成",
     "output": "x.html",
     "drafted": true,
     "viewBox": [

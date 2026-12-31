@@ -1,8 +1,8 @@
 # machine-metrics-view
 
-machine-metrics の値（host の CPU・load・メモリ・memory pressure・disk・網・温度と、container・process ごとの負荷）を、光の計器盤として見せる画面。データは machine-metrics の Prometheus の HTTP API から server が読む。課題は MM-3（計画は MM-3 の plan-3）。作りは token-usage-view を雛形に写し、光の層は local-issues-view の `chart/gpu.rs`・`glow.wgsl` を雛形にする。
+machine-metrics の値（host の CPU・load・メモリ・memory pressure・disk・網・温度と、container・process ごとの負荷）を、光の計器盤として見せる画面。データは machine-metrics の Prometheus の HTTP API から server が読む。課題は MM-3（計画は MM-3 の plan-3）。構成は token-usage-view を雛形に写し、光の層は local-issues-view の `chart/gpu.rs`・`glow.wgsl` を雛形にする。
 
-## 作り
+## システム構成
 
 - `crates/server`: 画面を配る server（package `machine-metrics-view`・binary `machine-metrics-view-server`）。アクセス制御・`/healthz`・画面の file・`/licenses/`・値を返すエンドポイント（`src/metrics.rs` の PromQL の表と控え・`src/prometheus.rs` の呼び方）。data も鍵も token も持たない。
 - `crates/core`: server と画面の両方が使う物（名と版・訳の鍵と値・節ごとの成否・誤りの答えの本文・時刻と URL の引数の字・`/api/…` の答えの型と窓（`src/metrics.rs`））。HTTP・時計・file に触れない。wasm でも build する。
