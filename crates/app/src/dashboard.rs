@@ -55,18 +55,20 @@ fn stale_mark(ui: &mut Ui) {
     ui.label(RichText::new(text).small().color(theme::WARN));
 }
 
-/// パネル 1 つ: 題・節が読めれば `body`、読めなければ訳・古ければ印。
+/// パネル 1 つ（幅 `width`）: 題・節が読めれば `body`、読めなければ訳・古ければ印。
 fn card(
     ui: &mut Ui,
+    width: f32,
     title: String,
     section: &Section<Vec<Sample>>,
     old: bool,
-    body: impl FnOnce(&mut Ui, &[Sample]),
+    body: fn(&mut Ui, &[Sample]),
 ) {
     ui.vertical(|ui| {
-        ui.set_width(CARD);
+        ui.set_width(width);
         boxed(ui, |ui| {
-            ui.set_width(CARD - 28.0);
+            // 枠の内の余白（左右 14 ずつ）を引く。
+            ui.set_width((width - 28.0).max(0.0));
             // 中の行の数がパネルごとに違っても、並びの高さを揃える。
             ui.set_min_height(CARD_HEIGHT);
             heading(ui, title);
@@ -79,6 +81,25 @@ fn card(
             }
         });
     });
+}
+
+/// 幅 `width` に、幅 [`CARD`] のパネル `count` 枚を間 `gap` で並べる時の、行ごとの枚数。1 行に入る枚数から行の数を
+/// 決め、行の枚数を揃える（入るのが 6 枚なら、7 枚は 6 と 1 でなく 4 と 3）。
+///
+/// egui の `horizontal_wrapped` は、中に置いた枠（`ui.vertical`）を折り返さない。並びが幅を越えると、その下の表と線の図まで
+/// 越えた幅で組まれ、画面の右で切れる。だから行を自分で分ける。
+fn rows(count: usize, width: f32, gap: f32) -> Vec<usize> {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let fit = ((width + gap) / (CARD + gap)).floor().max(1.0) as usize;
+    let lines = count.div_ceil(fit);
+    if lines == 0 {
+        return Vec::new();
+    }
+    let per = count.div_ceil(lines);
+    (0..count)
+        .step_by(per)
+        .map(|start| per.min(count - start))
+        .collect()
 }
 
 /// 節は読めたが、パネルの値が無い（Prometheus が空の答えを返した）。0 と取り違えないよう、値が無いと出す。
@@ -104,8 +125,14 @@ fn big(ui: &mut Ui, text: String) {
 /// 今の値: パネルの並びと、container と process の表。
 pub fn now(ui: &mut Ui, now: &Now) {
     let old = stale(now);
-    ui.horizontal_wrapped(|ui| {
-        card(ui, t("card-cpu"), &now.cpu, false, |ui, cores| {
+    type Card<'a> = (
+        String,
+        &'a Section<Vec<Sample>>,
+        bool,
+        fn(&mut Ui, &[Sample]),
+    );
+    let cards: [Card<'_>; 7] = [
+        (t("card-cpu"), &now.cpu, false, |ui, cores| {
             if cores.is_empty() {
                 return missing(ui);
             }
@@ -113,8 +140,8 @@ pub fn now(ui: &mut Ui, now: &Now) {
             let mean = cores.iter().map(|c| c.value).sum::<f64>() / cores.len() as f64;
             big(ui, percent(mean));
             note(ui, t_with("cpu-cores", [("cores", cores.len().into())]));
-        });
-        card(ui, t("card-load"), &now.load, false, |ui, loads| {
+        }),
+        (t("card-load"), &now.load, false, |ui, loads| {
             let Some(one) = value(loads, "1m") else {
                 return missing(ui);
             };
@@ -124,8 +151,8 @@ pub fn now(ui: &mut Ui, now: &Now) {
                 .map(|s| format!("{} {}", s.name, load(s.value)))
                 .collect();
             note(ui, rest.join(" / "));
-        });
-        card(ui, t("card-memory"), &now.memory, false, |ui, memory| {
+        }),
+        (t("card-memory"), &now.memory, false, |ui, memory| {
             let used: Vec<f64> = ["active", "wired", "compressed"]
                 .iter()
                 .filter_map(|name| value(memory, name))
@@ -140,13 +167,11 @@ pub fn now(ui: &mut Ui, now: &Now) {
             if let Some(swap) = value(memory, "swapUsed") {
                 note(ui, t_with("memory-swap", [("swap", bytes(swap).into())]));
             }
-        });
-        let pressure_old = old.contains(&"pressure");
-        card(
-            ui,
+        }),
+        (
             t("card-pressure"),
             &now.pressure,
-            pressure_old,
+            old.contains(&"pressure"),
             |ui, levels| {
                 let Some(level) = value(levels, "level") else {
                     return missing(ui);
@@ -154,9 +179,8 @@ pub fn now(ui: &mut Ui, now: &Now) {
                 let (word, color) = pressure(level);
                 ui.label(RichText::new(word).size(22.0).strong().color(color));
             },
-        );
-        card(
-            ui,
+        ),
+        (
             t("card-temperature"),
             &now.temperature,
             false,
@@ -166,8 +190,8 @@ pub fn now(ui: &mut Ui, now: &Now) {
                 };
                 big(ui, celsius(max));
             },
-        );
-        card(ui, t("card-network"), &now.network, false, |ui, network| {
+        ),
+        (t("card-network"), &now.network, false, |ui, network| {
             let Some((sum, receive, transmit)) = pair(network, "receive", "transmit") else {
                 return missing(ui);
             };
@@ -179,8 +203,8 @@ pub fn now(ui: &mut Ui, now: &Now) {
                     [("receive", receive.into()), ("transmit", transmit.into())],
                 ),
             );
-        });
-        card(ui, t("card-disk"), &now.disk, false, |ui, disk| {
+        }),
+        (t("card-disk"), &now.disk, false, |ui, disk| {
             let Some((sum, read, written)) = pair(disk, "read", "written") else {
                 return missing(ui);
             };
@@ -192,8 +216,18 @@ pub fn now(ui: &mut Ui, now: &Now) {
                     [("read", read.into()), ("written", written.into())],
                 ),
             );
+        }),
+    ];
+    let width = ui.available_width();
+    let gap = ui.spacing().item_spacing.x;
+    let mut cards = cards.into_iter();
+    for count in rows(cards.len(), width, gap) {
+        ui.horizontal(|ui| {
+            for (title, section, old, body) in cards.by_ref().take(count) {
+                card(ui, CARD.min(width), title, section, old, body);
+            }
         });
-    });
+    }
     ui.add_space(12.0);
     ui.columns(2, |columns| {
         boxed(&mut columns[0], |ui| {
@@ -386,5 +420,94 @@ fn flow_name(name: &str) -> String {
         "read" => t("flow-read"),
         "written" => t("flow-written"),
         other => other.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use egui::vec2;
+    use egui_kittest::kittest::Queryable as _;
+
+    use super::*;
+
+    fn samples(values: &[(&str, f64)]) -> Section<Vec<Sample>> {
+        Section::Ready(
+            values
+                .iter()
+                .map(|(name, value)| Sample {
+                    name: (*name).to_owned(),
+                    value: *value,
+                })
+                .collect(),
+        )
+    }
+
+    /// パネルがみな値を持つ読み（container と process の表も埋める）。
+    fn full() -> Now {
+        let names: Vec<String> = (0..10).map(|i| format!("sample-{i:02}.box")).collect();
+        let list: Vec<(&str, f64)> = names.iter().map(|n| (n.as_str(), 0.1)).collect();
+        Now {
+            at: 1_000_000,
+            cpu: samples(&[("0", 0.2), ("1", 0.4)]),
+            load: samples(&[("1m", 2.5), ("5m", 4.9), ("15m", 3.4)]),
+            memory: samples(&[
+                ("active", 6e9),
+                ("wired", 3e9),
+                ("compressed", 2e9),
+                ("total", 1.7e10),
+                ("swapUsed", 1e9),
+            ]),
+            pressure: samples(&[("level", 1.0)]),
+            temperature: samples(&[("max", 56.0)]),
+            network: samples(&[("receive", 1.7e6), ("transmit", 4.6e5)]),
+            disk: samples(&[("read", 1.5e6), ("written", 5.8e5)]),
+            containers: samples(&list),
+            container_memory: samples(&list),
+            processes: samples(&list),
+            fresh: samples(&[
+                ("container", 990.0),
+                ("pressure", 990.0),
+                ("process", 990.0),
+            ]),
+        }
+    }
+
+    #[test]
+    fn パネルは幅に入る枚数で行を分け_行の枚数を揃える() {
+        let gap = 8.0;
+        // 7 枚が 1 行に入る（7 × 176 + 6 × 8 = 1280）。
+        assert_eq!(rows(7, 1280.0, gap), [7]);
+        assert_eq!(rows(7, 1904.0, gap), [7]);
+        // 6 枚しか入らない（1280px の窓から余白を引いた幅）。6 と 1 でなく 4 と 3。
+        assert_eq!(rows(7, 1264.0, gap), [4, 3]);
+        assert_eq!(rows(7, 944.0, gap), [4, 3]);
+        // 1 枚も入らない幅でも、1 行に 1 枚は置く。
+        assert_eq!(rows(7, 100.0, gap), [1; 7]);
+        assert!(rows(0, 1280.0, gap).is_empty());
+    }
+
+    #[test]
+    fn 今の値は_狭い幅でも右へはみ出さない() {
+        for width in [1264.0, 944.0, 600.0] {
+            let right = Rc::new(Cell::new(0.0));
+            let seen = Rc::clone(&right);
+            let read = full();
+            let mut harness = egui_kittest::Harness::builder()
+                .with_size(vec2(width, 1200.0))
+                .build_ui(move |ui| {
+                    // 試験の font は英数字だけ（日本語の字は、web ではブラウザが描いて補う）なので、英語の字で描く。
+                    crate::i18n::set(crate::i18n::Lang::En);
+                    now(ui, &read);
+                    seen.set(ui.min_rect().right());
+                });
+            harness.run();
+            // パネルの並びも、その下の表も、枠の幅を越えない。
+            assert!(right.get() <= width, "{width}: {}", right.get());
+            let disk = harness.get_by_label("Disk").rect();
+            assert!(disk.right() <= width, "{width}: {disk:?}");
+        }
     }
 }

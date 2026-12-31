@@ -2,6 +2,10 @@
 
 版ごとに、画面と、読む先（machine-metrics の Prometheus）に要る事と、動かし方（設定・image）が変わったかを書く。release の workflow は、tag の版の節（`## <版>`）が無いと何も出さない（`ci/check-release-version.sh`）。出す時に、下の「未公開」の節を `## <版>` にする。
 
+## 未公開
+
+- 画面: 窓が今の値のパネル 7 枚の 1 行（およそ 1300px）より狭い時（1280px など）に、パネルの並びと、その下の表と線の図の右の列が画面の右で切れていたのを直した。パネルは幅に入る枚数で行を分け、行の枚数を揃えて並べる（6 枚しか入らなければ 4 枚と 3 枚）。
+
 ## 0.1.1
 
 画面の語と凡例の並べ方の直し。読む先（machine-metrics の Prometheus）に要る事と、動かし方（設定・container の名・口）は 0.1.0 と変わらない。image は `ghcr.io/uraitakahito/machine-metrics-view:v0.1.1`（版の上げ方は [動かす](https://uraitakahito.github.io/machine-metrics-view/run.html#版を上げる)）。
