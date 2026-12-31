@@ -129,7 +129,7 @@ pub const PRESSURE: &[Ask] = &[rated(
 )];
 /// 温度（sensor が多いので最大だけ）。
 pub const TEMPERATURE: &[Ask] = &[every(Fixed("max"), "max(node_thermal_temperature_celsius)")];
-/// 網の出入り（`en<数>` の口だけ。lo0・utun などを除く）。
+/// ネットワークの出入り（`en<数>` の口だけ。lo0・utun などを除く）。
 pub const NETWORK: &[Ask] = &[
     rated(
         Fixed("receive"),

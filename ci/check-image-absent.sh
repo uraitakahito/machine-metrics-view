@@ -2,7 +2,7 @@
 # release の image を置く前に、同じ tag が registry に無いことを確かめる。無いと確かに分かった時だけ 0 で終わる。
 #   0 = 無い（registry が、その tag は無い（MANIFEST_UNKNOWN）と答えた）。置いてよい。
 #   1 = もうある。同じ tag を置き直さない。
-#   3 = 決められない（網・認証・registry の不調など）。CHECK_IMAGE_TRIES 回聞いても決まらない時。置かない。
+#   3 = 決められない（ネットワーク・認証・registry の不調など）。CHECK_IMAGE_TRIES 回聞いても決まらない時。置かない。
 # 「聞けなかった」を「無い」と読むと、出した版の image を上書きしうるので、分からない時は止める。
 # docker の「no such manifest」の字は、無い印に使わない: docker は、認証の落ち（401）や読めない答えを読み飛ばした後にも、
 # この字で終わる。--debug を付けると、registry が返した元の誤りが「continuing on error (<型>) <誤り>」の行に出るので、そちらを見る。

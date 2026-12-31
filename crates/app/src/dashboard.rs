@@ -1,4 +1,4 @@
-//! 2D の計器盤: 今の値のパネル（CPU・load・メモリ・memory pressure・温度・網・disk）と、container と process の表（[`now`]）、
+//! 2D の計器盤: 今の値のパネル（CPU・load・メモリ・memory pressure・温度・ネットワーク・disk）と、container と process の表（[`now`]）、
 //! 窓（1 時間・24 時間）の線の図（[`range`]）。
 //!
 //! 値を集める job（`container`・`pressure`・`process` の部）の最後に読めた時刻が、server の読んだ時刻より [`STALE`] 秒

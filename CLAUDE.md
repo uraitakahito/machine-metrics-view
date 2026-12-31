@@ -1,6 +1,6 @@
 # machine-metrics-view
 
-machine-metrics の値（host の CPU・load・メモリ・memory pressure・disk・網・温度と、container・process ごとの負荷）を、光の計器盤として見せる画面。データは machine-metrics の Prometheus の HTTP API から server が読む。課題は MM-3（計画は MM-3 の plan-3）。構成は token-usage-view を雛形に写し、光の層は local-issues-view の `chart/gpu.rs`・`glow.wgsl` を雛形にする。
+machine-metrics の値（host の CPU・load・メモリ・memory pressure・disk・ネットワーク・温度と、container・process ごとの負荷）を、光の計器盤として見せる画面。データは machine-metrics の Prometheus の HTTP API から server が読む。課題は MM-3（計画は MM-3 の plan-3）。構成は token-usage-view を雛形に写し、光の層は local-issues-view の `chart/gpu.rs`・`glow.wgsl` を雛形にする。
 
 ## システム構成
 
