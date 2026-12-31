@@ -43,7 +43,7 @@ shellcheck ci/*.sh               # ci/ の script の書き方
 
 ## 本の図
 
-「はじめに」の作りの図は、[Archify](https://github.com/tt-a1i/archify) で描いた SVG（`docs/figures/<名>.svg`）を commit した物です（本を作る時も CI も、Archify を取りに行きません）。元は、同じ置き場の置き場所の図の下書き（`<名>.draft`。囲み・箱・線を 1 行ずつ書く）と、そこから作った Archify の JSON（`<名>.json`）で、SVG の頭の注に、元の file の名と hash が残ります。
+「はじめに」のシステム構成の図は、[Archify](https://github.com/tt-a1i/archify) で描いた SVG（`docs/figures/<名>.svg`）を commit した物です（本を作る時も CI も、Archify を取りに行きません）。元は、同じ置き場の置き場所の図の下書き（`<名>.draft`。囲み・箱・線を 1 行ずつ書く）と、そこから作った Archify の JSON（`<名>.json`）で、SVG の頭の注に、元の file の名と hash が残ります。
 
 - ページには `<figure>\{{#include ../figures/<名>.svg}}</figure>` を 1 行で書きます（SVG は 1 行で空の行が無いので、mdBook は 1 つの HTML の塊として埋めます）。すぐ下に、図の中身を言う段落「図: …」を書きます（SVG の読み上げは題だけなので、中身は段落で言う）。
 - 図の色は、SVG が変数（`--fg`・`--bg`・`--mute`・`--line` など）で読み、`docs/figures.css`（`docs/book.toml` の `additional-css`）が mdBook の色の型（light・rust・coal・navy・ayu）の色に結びます。色の型を替えると、図も付いていきます。
