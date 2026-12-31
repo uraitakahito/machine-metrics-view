@@ -30,14 +30,17 @@ pub fn remote<T: DeserializeOwned>(
 }
 
 /// 節の枠（暗い地と細い線）。
-pub fn boxed<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+pub fn frame() -> Frame {
     Frame::new()
         .fill(theme::BOX)
         .stroke(Stroke::new(1.0, theme::LINE))
         .corner_radius(CornerRadius::same(8))
         .inner_margin(Margin::same(14))
-        .show(ui, add)
-        .inner
+}
+
+/// 節の枠（[`frame`]）の中に描く。
+pub fn boxed<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    frame().show(ui, add).inner
 }
 
 /// 節の見出し。
