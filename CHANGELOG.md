@@ -2,6 +2,10 @@
 
 版ごとに、画面と、読む先（machine-metrics の Prometheus）に要る事と、動かし方（設定・image）が変わったかを書く。release の workflow は、tag の版の節（`## <版>`）が無いと何も出さない（`ci/check-release-version.sh`）。出す時に、下の「未公開」の節を `## <版>` にする。
 
+## 未公開
+
+- 画面: 画面を起動できない時に出す文の「画面を起こせません」を「画面を起動できません」に直した。
+
 ## 0.1.2
 
 狭い窓の並べ方の直し。読む先（machine-metrics の Prometheus）に要る事と、動かし方（設定・container の名・口）は 0.1.1 と変わらない。image は `ghcr.io/uraitakahito/machine-metrics-view:v0.1.2`（版の上げ方は [動かす](https://uraitakahito.github.io/machine-metrics-view/run.html#版を上げる)）。
