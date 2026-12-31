@@ -1,4 +1,4 @@
-# 画面が読む API
+# API リファレンス
 
 画面は、ブラウザから同一オリジンのエンドポイントだけを呼ぶ（CSP の `connect-src 'self'`）。どのエンドポイントも `GET`（と `HEAD`）だけで、アクセス制御の層を通る。
 
@@ -9,7 +9,7 @@
 | `GET /healthz` | machine-metrics-view 自身が生きているか（版・今の時刻・埋め込んだ画面が build した物か）。Prometheus には聞かない |
 | `GET /licenses/<名>` | 画面と一緒に配る物の許しの文 |
 
-## 値の読み方
+## 値の取得方法
 
 server は、machine-metrics の Prometheus（`MACHINE_METRICS_VIEW_PROMETHEUS_URL`）の HTTP API に、決めた問い（PromQL）だけを送る（`crates/server/src/metrics.rs` の表。画面の引数から組まない）。1 度の問いは 4 秒まで待ち、送り直さない。節の中の問いは並べて送り、節ごとに 4 秒で切る（過ぎた節は `upstream-slow` の訳。`/api/range` は container の組を決める `/api/now` の読みも並べて送る）。答えは 15 秒控え、その間の問い合わせには Prometheus に聞き直さない（値を集める job が 15 秒ごとなので）。聞けなかった答えも同じ長さ控える。
 

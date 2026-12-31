@@ -17,7 +17,7 @@ Apple Container（`container` CLI）で、release の image を動かします�
 | 名 | 中身 | 既定 |
 |---|---|---|
 | `MACHINE_METRICS_VIEW_LISTEN` | 待ち受ける所。port を `0` にすると、空いた port を OS が選び、起動した時の記録の行に出る | `127.0.0.1:8824`（image の中では `0.0.0.0:8824`。image の既定のままでよい） |
-| `MACHINE_METRICS_VIEW_PROMETHEUS_URL` | 値を読む、machine-metrics の Prometheus の HTTP API の聞く先。`http://<host>:<port>` の形（host は英数字と `.`・`-`、port は 1〜65535。後ろの `/` 1 つは受ける。パス・`https://`・利用者の名は受けない）。画面の値（[画面が読む API](api.md)）を読むたびに、`GET /api/v1/query`・`GET /api/v1/query_range` で決めた問いを聞く（読むだけ。答えは 15 秒控える） | 無い（どの値も読まず、「設定されていません」の訳を返す） |
+| `MACHINE_METRICS_VIEW_PROMETHEUS_URL` | 値を読む、machine-metrics の Prometheus の HTTP API の聞く先。`http://<host>:<port>` の形（host は英数字と `.`・`-`、port は 1〜65535。後ろの `/` 1 つは受ける。パス・`https://`・利用者の名は受けない）。画面の値（[API リファレンス](api.md)）を読むたびに、`GET /api/v1/query`・`GET /api/v1/query_range` で決めた問いを聞く（読むだけ。答えは 15 秒控える） | 無い（どの値も読まず、「設定されていません」の訳を返す） |
 
 - container の中の `127.0.0.1` は container 自身で、host の port には届きません。container で動かす時は、Prometheus の container の名で `MACHINE_METRICS_VIEW_PROMETHEUS_URL=http://machine-metrics.box:9090`（container の中の Prometheus の口）と書きます（既定の network では、Apple Container の DNS が domain `box` の名を答えます。domain の付かない名では届きません）。
 - container の外（手元で試す時）から Prometheus を読むなら、host に出した口 `MACHINE_METRICS_VIEW_PROMETHEUS_URL=http://127.0.0.1:8810` です。
