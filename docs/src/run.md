@@ -99,7 +99,7 @@ MACHINE_METRICS_VIEW_LISTEN=127.0.0.1:18910 cargo run --bin machine-metrics-view
 
 ブラウザで `http://127.0.0.1:18910/` を開くと、画面が出ます。止めるのは Ctrl-C です。
 
-`ci/build-web.sh` を流さずに起動すると、画面の代わりの物が埋め込まれ、ブラウザには「画面を起こせません」の字が出ます。`/healthz` の `web` の欄で、どちらかが分かります（`built` か `placeholder`）。
+`ci/build-web.sh` を流さずに起動すると、画面の代わりの物が埋め込まれ、ブラウザには「画面を起動できません」の字が出ます。`/healthz` の `web` の欄で、どちらかが分かります（`built` か `placeholder`）。
 
 ```sh
 curl -s http://127.0.0.1:18910/healthz
