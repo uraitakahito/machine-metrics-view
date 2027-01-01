@@ -5,7 +5,7 @@ machine-metrics の値（host の CPU・load・メモリ・memory pressure・dis
 ## システム構成
 
 - `crates/server`: 画面を配る server（package `machine-metrics-view`・binary `machine-metrics-view-server`）。アクセス制御・`/healthz`・画面の file・`/licenses/`・値を返すエンドポイント（`src/metrics.rs` の PromQL の表と控え・`src/prometheus.rs` の呼び方）。data も鍵も token も持たない。
-- `crates/core`: server と画面の両方が使う物（名と版・訳の鍵と値・節ごとの成否・誤りの答えの本文・時刻と URL の引数の字・`/api/…` の答えの型と窓（`src/metrics.rs`））。HTTP・時計・file に触れない。wasm でも build する。
+- `crates/core`: server と画面の両方が使う物（名とバージョン・訳の鍵と値・節ごとの成否・誤りの答えの本文・時刻と URL の引数の字・`/api/…` の答えの型と窓（`src/metrics.rs`））。HTTP・時計・file に触れない。wasm でも build する。
 - `crates/app`: 画面（egui を WebAssembly にして server が配る）。描き手は wgpu の WebGL2 だけ（`src/web.rs` の `options()`。Cargo.toml も webgpu を入れない）。暗い地だけ。字は `locales/{ja,en}/main.ftl`。
 - 設定は `MACHINE_METRICS_VIEW_LISTEN`（既定 `127.0.0.1:8824`）・`MACHINE_METRICS_VIEW_PROMETHEUS_URL`（既定は無し。動かす所の聞く先は `docs/src/run.md`）だけ。
 

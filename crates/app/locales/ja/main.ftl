@@ -2,7 +2,7 @@
 # 引数（{ $名 }）は画面が埋める。鍵のうち、upstream- と prometheus-unset は、server が答えに書く訳の鍵。
 
 # 画面の頭
-version = 版 { $version }
+version = バージョン { $version }
 read-at = { $at } に読んだ値
 
 # 読み
