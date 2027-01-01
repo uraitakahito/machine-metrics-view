@@ -4,6 +4,10 @@
 
 ## 未公開
 
+## 0.1.3
+
+画面の語の直し。読む先（machine-metrics の Prometheus）に要る事と、動かし方（設定・container の名・口）は 0.1.2 と変わらない。image は `ghcr.io/uraitakahito/machine-metrics-view:v0.1.3`（版の上げ方は [セットアップと起動](https://uraitakahito.github.io/machine-metrics-view/run.html#アップデート) の「アップデート」）。
+
 - 画面: 画面を起動できない時に出す文の「画面を起こせません」を「画面を起動できません」に直した。
 - 画面: ネットワークの値の題「網」を「ネットワーク」に直した（今の値のパネルと線の図の題）。本・README・code の注の同じ意味の所と、意味の違う所（container ネットワーク・CI の script の注）も「ネットワーク」に揃えた。
 
