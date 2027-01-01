@@ -154,7 +154,10 @@ mod tests {
     #[test]
     fn 差し込みを埋め_向きの印を入れず_server_の訳も組む() {
         set(Lang::Ja);
-        assert_eq!(t_with("version", [("version", "1.2.3".into())]), "バージョン 1.2.3");
+        assert_eq!(
+            t_with("version", [("version", "1.2.3".into())]),
+            "バージョン 1.2.3"
+        );
         let why = Text::new("version").with("version", "1.2.3");
         assert_eq!(text(&why), "バージョン 1.2.3");
         set(Lang::En);
