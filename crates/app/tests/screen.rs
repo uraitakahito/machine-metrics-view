@@ -109,10 +109,10 @@ fn opened(location: &str, now: Result<Vec<u8>, Failure>) -> App {
 }
 
 #[test]
-fn 上の帯に名と版と読んだ時刻を出す() {
+fn 上の帯に名とバージョンと読んだ時刻を出す() {
     let harness = harness(opened("/", json(&now(&[]))));
     harness.get_by_label(NAME);
-    harness.get_by_label(&format!("版 {VERSION}"));
+    harness.get_by_label(&format!("バージョン {VERSION}"));
     harness.get_by_label("2026-12-26 19:00:00 に読んだ値");
 }
 

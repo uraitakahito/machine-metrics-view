@@ -6,7 +6,7 @@
 |---|---|
 | `GET /api/now` | 今の値（下の節） |
 | `GET /api/range?window=1h\|24h` | 点の並び（下の節） |
-| `GET /healthz` | machine-metrics-view 自身が生きているか（版・今の時刻・埋め込んだ画面が build した物か）。Prometheus には聞かない |
+| `GET /healthz` | machine-metrics-view 自身が生きているか（バージョン・今の時刻・埋め込んだ画面が build した物か）。Prometheus には聞かない |
 | `GET /licenses/<名>` | 画面と一緒に配る物の許しの文 |
 
 ## 値の取得方法
