@@ -11,7 +11,7 @@ machine-metrics の値（host の CPU・load・メモリ・memory pressure・dis
 
 ## 段
 
-骨 → 読み（server が決めた PromQL だけを投げ、`/api/now`・`/api/range` を返す）→ 2D の計器盤（egui のパネル・表・線の図。16 秒ごとに読み直し、90 秒より古い job の部を出す）→ 光の層（WGSL。`crates/app/src/glow.rs`・`glow.wgsl`・`gpu.rs`）→ v0.1.0 → v0.1.1 → v0.1.2（今）。段ごとに、要る物（エンドポイント・部品・試験・e2e の偽の Prometheus）をその段で足す。先の段の物を先に置かない。例外は server と画面で共用する crate（`crates/core`）の小さな道具（`clock`・`query`・`section`・`problem`）で、雛形のまま置く（読みの段から使う）。
+骨 → 読み（server が決めた PromQL だけを投げ、`/api/now`・`/api/range` を返す）→ 2D の計器盤（egui のパネル・表・線の図。16 秒ごとに読み直し、90 秒より古い job の部を出す）→ 光の層（WGSL。`crates/app/src/glow.rs`・`glow.wgsl`・`gpu.rs`）→ v0.1.0 → v0.1.1 → v0.1.2 → v0.1.3（今）。段ごとに、要る物（エンドポイント・部品・試験・e2e の偽の Prometheus）をその段で足す。先の段の物を先に置かない。例外は server と画面で共用する crate（`crates/core`）の小さな道具（`clock`・`query`・`section`・`problem`）で、雛形のまま置く（読みの段から使う）。
 
 ## 決まり
 
