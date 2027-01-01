@@ -22,7 +22,7 @@ server は、machine-metrics の Prometheus（`MACHINE_METRICS_VIEW_PROMETHEUS_U
 | `memory` | メモリ（byte。purgeable は足さない） | `active`・`wired`・`compressed`・`total`・`swapUsed` | `node_memory_active_bytes` など |
 | `pressure` | memory pressure（1・2・4。窓の中の最大） | `level` | `max_over_time(machine_metrics_memory_pressure_level[1m])` |
 | `temperature` | 温度（℃。sensor の最大） | `max` | `max(node_thermal_temperature_celsius)` |
-| `network` | 網の出入り（byte/s。`en<数>` の口だけ） | `receive`・`transmit` | `sum(rate(node_network_receive_bytes_total{device=~"en[0-9]+"}[1m]))` など |
+| `network` | ネットワークの出入り（byte/s。`en<数>` の口だけ） | `receive`・`transmit` | `sum(rate(node_network_receive_bytes_total{device=~"en[0-9]+"}[1m]))` など |
 | `disk` | disk の読み書き（byte/s） | `read`・`written` | `sum(rate(node_disk_read_bytes_total[1m]))` など |
 | `containers` | container の CPU（秒/s）。`/api/now` は多い順に 12 個 | container の名 | `topk(12, rate(machine_metrics_container_cpu_seconds_total[1m]))`（図は `rate(…[1m])`） |
 | `containerMemory` | 上の container のメモリ（byte） | container の名 | `machine_metrics_container_memory_usage_bytes` |

@@ -88,7 +88,7 @@ pub struct Now {
     pub pressure: Section<Vec<Sample>>,
     /// 温度（℃。sensor の最大）。名は `max`。値の無い時は空。
     pub temperature: Section<Vec<Sample>>,
-    /// 網の出入り（byte/s）。名は `receive`・`transmit`。
+    /// ネットワークの出入り（byte/s）。名は `receive`・`transmit`。
     pub network: Section<Vec<Sample>>,
     /// disk の読み書き（byte/s）。名は `read`・`written`。
     pub disk: Section<Vec<Sample>>,

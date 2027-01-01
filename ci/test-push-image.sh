@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ci/push-image.sh の試験。偽の docker を PATH の頭に置き、置ける・途中で断られる・止まる・許しが無い、の形で打つ。
-# 網にも本物の docker にも触らない。期待と違えば、その場合を出して exit 1。CI の job `test` が流す。
+# ネットワークにも本物の docker にも触らない。期待と違えば、その場合を出して exit 1。CI の job `test` が流す。
 # 使い方: ci/test-push-image.sh
 set -euo pipefail
 
