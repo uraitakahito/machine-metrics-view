@@ -47,7 +47,7 @@ container start machine-metrics-view
 
 - host を再起動すると、container は止まったままになります。`container system start` の後に `container start machine-metrics-view` を打ち、「動作確認」をします。
 
-<!-- 前の見出し「版を上げる」への link（出した release の文と CHANGELOG.md に在る）の着く所。消さない。 -->
+<!-- 前の見出し「版を上げる」への link（出した release v0.1.1・v0.1.2 の本文に在る）の着く所。消さない。 -->
 <div id="版を上げる"></div>
 
 ## アップデート
